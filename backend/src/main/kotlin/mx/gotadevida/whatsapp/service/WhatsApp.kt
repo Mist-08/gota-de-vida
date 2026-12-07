@@ -141,6 +141,24 @@ object FirmaMeta {
     }
 }
 
+/**
+ * Avisos de Meta de mensajes que no se pudieron entregar ("status": "failed"), como
+ * "código: título" (por ejemplo "131031: Business Account locked"). Sirven para el log.
+ */
+fun extraerFallosDeEntrega(cuerpo: JsonObject): List<String> = cuerpo["entry"]?.jsonArray.orEmpty().flatMap { e ->
+    e.jsonObject["changes"]?.jsonArray.orEmpty().flatMap { c ->
+        c.jsonObject["value"]?.jsonObject?.get("statuses")?.jsonArray.orEmpty()
+            .map { it.jsonObject }
+            .filter { it["status"]?.jsonPrimitive?.content == "failed" }
+            .flatMap { s ->
+                s["errors"]?.jsonArray.orEmpty().map { err ->
+                    val o = err.jsonObject
+                    "${o["code"]?.jsonPrimitive?.content}: ${o["title"]?.jsonPrimitive?.content}"
+                }
+            }
+    }
+}
+
 /** Saca los mensajes de texto y respuestas de botón del JSON que manda Meta. */
 fun extraerMensajes(cuerpo: JsonObject): List<MensajeEntrante> = cuerpo["entry"]?.jsonArray.orEmpty().flatMap { e ->
     e.jsonObject["changes"]?.jsonArray.orEmpty().flatMap { c ->
