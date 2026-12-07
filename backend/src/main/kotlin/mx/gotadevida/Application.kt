@@ -12,6 +12,7 @@ import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import mx.gotadevida.administracion.administracionRoutes
 import mx.gotadevida.autenticacion.routes.autenticacionRoutes
 import mx.gotadevida.chatbot.routes.chatRoutes
 import mx.gotadevida.cita.routes.citaRoutes
@@ -62,11 +63,19 @@ fun Application.module(dependencias: Dependencias) {
         saludRoutes()
         privacidadRoutes()
         swaggerUI(path = "swagger", swaggerFile = "openapi/documentation.yaml")
-        autenticacionRoutes(dependencias.autenticacion, existeHospital = dependencias.hospitales::existe) { id ->
+        val borrarDatosDelDonador: suspend (String) -> Unit = { id ->
             dependencias.citas.cancelarPendientesDe(id)
             dependencias.asistente.olvidar(id)
             dependencias.donadores.borrar(id)
         }
+        autenticacionRoutes(dependencias.autenticacion, dependencias.hospitales::existe, borrarDatosDelDonador)
+        administracionRoutes(
+            dependencias.hospitales,
+            dependencias.autenticacion,
+            dependencias.solicitudes,
+            dependencias.citas,
+            borrarDatosDelDonador
+        )
         donadorRoutes(dependencias.donadores)
         hospitalRoutes(dependencias.hospitales, dependencias.estadisticas)
         reglasRoutes(dependencias.reglas)

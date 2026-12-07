@@ -220,4 +220,25 @@ class SolicitudRoutesTest {
         val (_, donador) = cliente.donador("oneg@correo.mx", TipoSangre.O_NEGATIVO, 1.0)
         assertEquals(HttpStatusCode.Forbidden, cliente.publicar(donador, TipoSangre.O_NEGATIVO, 1).status)
     }
+
+    @Test
+    fun `el admin ve en el panel las urgencias, estadisticas y citas de todos los hospitales`() = probarApi { cliente, _ ->
+        val hospital = cliente.crearHospitalYCuenta()
+        val urgencia = cliente.publicar(hospital, TipoSangre.O_NEGATIVO, 2).body<SolicitudRespuesta>()
+        val admin = cliente.iniciarComoAdmin()
+
+        val lista = cliente.get("/api/v1/hospitales/me/solicitudes") { conToken(admin) }
+        assertEquals(HttpStatusCode.OK, lista.status)
+        assertEquals(listOf(urgencia.id), lista.body<List<SolicitudRespuesta>>().map { it.id })
+        assertEquals(HttpStatusCode.OK, cliente.get("/api/v1/hospitales/me/estadisticas") { conToken(admin) }.status)
+        assertEquals(HttpStatusCode.OK, cliente.get("/api/v1/hospitales/me/citas") { conToken(admin) }.status)
+        // Publicar sigue siendo solo de hospitales: el admin no tiene uno propio.
+        assertEquals(HttpStatusCode.Forbidden, cliente.publicar(admin, TipoSangre.O_NEGATIVO, 1).status)
+    }
+
+    @Test
+    fun `un donador no ve el panel del hospital`() = probarApi { cliente, _ ->
+        val (_, donador) = cliente.donador("oneg@correo.mx", TipoSangre.O_NEGATIVO, 1.0)
+        assertEquals(HttpStatusCode.Forbidden, cliente.get("/api/v1/hospitales/me/solicitudes") { conToken(donador) }.status)
+    }
 }

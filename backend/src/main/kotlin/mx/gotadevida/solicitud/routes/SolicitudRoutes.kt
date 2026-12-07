@@ -50,7 +50,7 @@ fun Route.solicitudRoutes(servicio: SolicitudService) {
             }
         }
         get("/api/v1/hospitales/me/solicitudes") {
-            val usuario = call.exigirRol(Rol.HOSPITAL)
+            val usuario = call.exigirRol(Rol.HOSPITAL, Rol.ADMIN)
             call.respond(servicio.delHospital(usuario))
         }
     }

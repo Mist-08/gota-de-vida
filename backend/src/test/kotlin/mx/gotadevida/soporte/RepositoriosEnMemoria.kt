@@ -52,7 +52,7 @@ class UsuariosEnMemoria : UsuarioRepository {
 
     override suspend fun conTokenFcm(token: String) = datos.values.filter { token in it.tokensFcm }
 
-    override suspend fun administradores() = datos.values.filter { it.rol == Rol.ADMIN }
+    override suspend fun conRol(rol: Rol) = datos.values.filter { it.rol == rol }
 
     override suspend fun borrar(id: String) {
         datos.remove(id)
@@ -130,6 +130,14 @@ class HospitalesEnMemoria : HospitalRepository {
     override suspend fun listar() = datos.values.sortedWith(compareBy({ it.municipio }, { it.nombre }))
 
     override suspend fun contar() = datos.size.toLong()
+
+    override suspend fun actualizar(hospital: Hospital) {
+        datos[hospital.id] = hospital
+    }
+
+    override suspend fun borrar(id: String) {
+        datos.remove(id)
+    }
 }
 
 class ReglasEnMemoria : ReglasRepository {

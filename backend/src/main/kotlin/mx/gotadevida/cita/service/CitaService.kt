@@ -42,7 +42,9 @@ class CitaService(
     private val hospitales: DirectorioHospitales,
     private val hospitalDeUsuario: suspend (usuarioId: String) -> String?,
     private val bus: BusDeEventos,
-    private val reloj: Clock = Clock.systemUTC()
+    private val reloj: Clock = Clock.systemUTC(),
+    /** Hospitales cuyo panel ve la cuenta: el suyo, o todos si es ADMIN. */
+    private val hospitalesDeUsuario: suspend (usuarioId: String) -> List<String> = { listOfNotNull(hospitalDeUsuario(it)) }
 ) : DirectorioCitas {
     private fun ahora(): LocalDateTime = LocalDateTime.now(reloj.withZone(ZONA))
 
@@ -125,9 +127,12 @@ class CitaService(
 
     /** Citas de hoy (u otro día) del hospital de quien llama. */
     suspend fun delHospital(usuarioId: String, fechaTexto: String?): List<CitaRespuesta> {
-        val hospitalId = hospitalDeUsuario(usuarioId) ?: throw Prohibido("Tu cuenta no pertenece a un hospital.")
+        val hospitalIds = hospitalesDeUsuario(usuarioId)
+        if (hospitalIds.isEmpty()) throw Prohibido("Tu cuenta no pertenece a un hospital.")
         val fecha = fechaTexto?.let { parsearFecha(it) } ?: ahora().toLocalDate()
-        return citas.agendadasDeHospital(hospitalId, fecha.toString()).map { it.paraHospital() }
+        return hospitalIds.flatMap { citas.agendadasDeHospital(it, fecha.toString()) }
+            .sortedBy { it.fechaHora }
+            .map { it.paraHospital() }
     }
 
     /** El hospital escanea el QR: confirma la donación y dispara `donacion.confirmada`. */
@@ -163,6 +168,11 @@ class CitaService(
     suspend fun buscar(id: String): Cita? = citas.buscarPorId(id)
 
     /** Al borrar una cuenta, sus citas pendientes se cancelan para liberar el lugar. */
+    /** Al eliminar un hospital, sus citas agendadas se cancelan. */
+    suspend fun cancelarPendientesDeHospital(hospitalId: String) {
+        citas.agendadasDeHospital(hospitalId, "").forEach { citas.guardar(it.copy(estado = EstadoCita.CANCELADA)) }
+    }
+
     suspend fun cancelarPendientesDe(donadorId: String) {
         citas.deDonador(donadorId).filter { it.estado == EstadoCita.AGENDADA }
             .forEach { citas.guardar(it.copy(estado = EstadoCita.CANCELADA)) }

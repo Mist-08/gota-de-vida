@@ -20,7 +20,7 @@ import mx.gotadevida.hospital.service.HospitalService
 fun Route.hospitalRoutes(servicio: HospitalService, estadisticas: EstadisticasService) {
     authenticate(AUTH_JWT) {
         get("/api/v1/hospitales/me/estadisticas") {
-            val usuario = call.exigirRol(Rol.HOSPITAL)
+            val usuario = call.exigirRol(Rol.HOSPITAL, Rol.ADMIN)
             call.respond(estadisticas.deMiHospital(usuario.id))
         }
         route("/api/v1/hospitales") {

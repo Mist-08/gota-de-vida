@@ -24,13 +24,15 @@ data class Estadisticas(
 
 class EstadisticasService(
     private val urgencias: DirectorioUrgencias,
-    private val hospitalDeUsuario: suspend (String) -> String?,
+    /** Hospitales que cuenta el panel: el del usuario, o todos si es ADMIN. */
+    private val hospitalesDeUsuario: suspend (String) -> List<String>,
     private val donacionesDe: suspend (hospitalId: String) -> Int,
     private val citasHoyDe: suspend (hospitalId: String) -> Int
 ) {
     suspend fun deMiHospital(usuarioId: String): Estadisticas {
-        val hospitalId = hospitalDeUsuario(usuarioId) ?: throw Prohibido("Tu cuenta no pertenece a un hospital.")
-        val lista = urgencias.deHospital(hospitalId)
+        val hospitalIds = hospitalesDeUsuario(usuarioId)
+        if (hospitalIds.isEmpty()) throw Prohibido("Tu cuenta no pertenece a un hospital.")
+        val lista = hospitalIds.flatMap { urgencias.deHospital(it) }
         val tiempos = lista.mapNotNull { u ->
             u.cubiertaEn?.let { Duration.between(Instant.parse(u.creadaEn), Instant.parse(it)).toMinutes() }
         }
@@ -41,8 +43,8 @@ class EstadisticasService(
             minutosPromedioParaCubrir = tiempos.takeIf { it.isNotEmpty() }?.average()?.toInt(),
             tiposMasSolicitados = lista.groupingBy { it.etiquetaTipoSangre }.eachCount()
                 .entries.sortedByDescending { it.value }.take(3).map { TipoSolicitado(it.key, it.value) },
-            donacionesConfirmadas = donacionesDe(hospitalId),
-            citasHoy = citasHoyDe(hospitalId)
+            donacionesConfirmadas = hospitalIds.sumOf { donacionesDe(it) },
+            citasHoy = hospitalIds.sumOf { citasHoyDe(it) }
         )
     }
 }
