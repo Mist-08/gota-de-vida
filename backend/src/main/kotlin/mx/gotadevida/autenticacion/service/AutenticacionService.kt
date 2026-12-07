@@ -25,6 +25,7 @@ import mx.gotadevida.core.validacion.Validaciones.normalizarEmail
 import mx.gotadevida.core.validacion.Validaciones.normalizarTelefono
 import mx.gotadevida.core.validacion.Validaciones.validarContrasena
 import mx.gotadevida.core.validacion.Validaciones.validarNombre
+import org.slf4j.LoggerFactory
 
 /**
  * Registro e inicio de sesión. Al registrar un donador también se crea su perfil
@@ -38,6 +39,7 @@ class AutenticacionService(
     private val crearPerfilDonador: suspend (usuarioId: String, nombre: String, telefono: String?) -> Unit,
     private val reloj: Clock = Clock.systemUTC()
 ) : DirectorioUsuarios {
+    private val log = LoggerFactory.getLogger(AutenticacionService::class.java)
 
     suspend fun registrarDonador(solicitud: RegistroSolicitud): SesionRespuesta {
         validar(solicitud.aceptaAvisoPrivacidad) { "Debes aceptar el aviso de privacidad para crear tu cuenta." }
@@ -120,10 +122,30 @@ class AutenticacionService(
         return usuario.aPublico()
     }
 
-    /** Crea el administrador inicial si no existe (lo usa la carga de datos al arrancar). */
+    /**
+     * Deja la cuenta de administrador igual a ADMIN_EMAIL y ADMIN_PASSWORD (se llama al arrancar):
+     * la crea si no hay ninguna y, si ya existe, le pone ese correo y esa contraseña.
+     */
     suspend fun asegurarAdministrador(email: String, password: String) {
         val correo = normalizarEmail(email)
-        if (usuarios.buscarPorEmail(correo) != null) return
+        val conCorreo = usuarios.buscarPorEmail(correo)
+        if (conCorreo != null && conCorreo.rol != Rol.ADMIN) {
+            log.warn("ADMIN_EMAIL ya pertenece a una cuenta que no es de administrador; no se cambió nada.")
+            return
+        }
+        val admin = conCorreo ?: usuarios.administradores().firstOrNull()
+        if (admin != null) {
+            val mismaContrasena = admin.passwordHash?.let { hasher.verificar(password, it) } == true
+            if (admin.email == correo && mismaContrasena) return
+            usuarios.actualizar(
+                admin.copy(
+                    email = correo,
+                    passwordHash = if (mismaContrasena) admin.passwordHash else hasher.hashear(password)
+                )
+            )
+            log.info("Cuenta de administrador actualizada con ADMIN_EMAIL y ADMIN_PASSWORD.")
+            return
+        }
         usuarios.crear(
             Usuario(
                 id = UUID.randomUUID().toString(),

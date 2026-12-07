@@ -7,6 +7,7 @@ import com.mongodb.kotlin.client.coroutine.MongoDatabase
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import mx.gotadevida.autenticacion.entity.Usuario
+import mx.gotadevida.core.seguridad.Rol
 import mx.gotadevida.core.db.Colecciones
 import mx.gotadevida.core.errores.Conflicto
 
@@ -29,6 +30,8 @@ interface UsuarioRepository {
     suspend fun conTokenFcm(token: String): List<Usuario>
 
     suspend fun borrar(id: String)
+
+    suspend fun administradores(): List<Usuario>
 }
 
 class MongoUsuarioRepository(db: MongoDatabase) : UsuarioRepository {
@@ -60,6 +63,8 @@ class MongoUsuarioRepository(db: MongoDatabase) : UsuarioRepository {
     override suspend fun deHospital(hospitalId: String): List<Usuario> = coleccion.find(Filters.eq("hospitalId", hospitalId)).toList()
 
     override suspend fun conTokenFcm(token: String): List<Usuario> = coleccion.find(Filters.eq("tokensFcm", token)).toList()
+
+    override suspend fun administradores(): List<Usuario> = coleccion.find(Filters.eq("rol", Rol.ADMIN.name)).toList()
 
     override suspend fun borrar(id: String) {
         coleccion.deleteOne(Filters.eq("_id", id))

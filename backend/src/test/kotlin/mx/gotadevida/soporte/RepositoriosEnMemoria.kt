@@ -1,6 +1,7 @@
 package mx.gotadevida.soporte
 
 import mx.gotadevida.autenticacion.entity.Usuario
+import mx.gotadevida.core.seguridad.Rol
 import mx.gotadevida.autenticacion.repository.UsuarioRepository
 import mx.gotadevida.chatbot.entity.Conversacion
 import mx.gotadevida.chatbot.entity.PreguntaFrecuente
@@ -50,6 +51,8 @@ class UsuariosEnMemoria : UsuarioRepository {
     override suspend fun deHospital(hospitalId: String) = datos.values.filter { it.hospitalId == hospitalId }
 
     override suspend fun conTokenFcm(token: String) = datos.values.filter { token in it.tokensFcm }
+
+    override suspend fun administradores() = datos.values.filter { it.rol == Rol.ADMIN }
 
     override suspend fun borrar(id: String) {
         datos.remove(id)
