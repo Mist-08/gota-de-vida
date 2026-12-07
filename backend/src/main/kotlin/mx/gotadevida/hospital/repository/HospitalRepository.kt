@@ -16,6 +16,10 @@ interface HospitalRepository {
     suspend fun listar(): List<Hospital>
 
     suspend fun contar(): Long
+
+    suspend fun actualizar(hospital: Hospital)
+
+    suspend fun borrar(id: String)
 }
 
 class MongoHospitalRepository(db: MongoDatabase) : HospitalRepository {
@@ -30,4 +34,12 @@ class MongoHospitalRepository(db: MongoDatabase) : HospitalRepository {
     override suspend fun listar(): List<Hospital> = coleccion.find().sort(Sorts.ascending("municipio", "nombre")).toList()
 
     override suspend fun contar(): Long = coleccion.countDocuments()
+
+    override suspend fun actualizar(hospital: Hospital) {
+        coleccion.replaceOne(Filters.eq("_id", hospital.id), hospital)
+    }
+
+    override suspend fun borrar(id: String) {
+        coleccion.deleteOne(Filters.eq("_id", id))
+    }
 }

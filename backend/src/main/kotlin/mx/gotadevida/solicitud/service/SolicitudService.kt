@@ -45,6 +45,8 @@ class SolicitudService(
     private val donadores: DirectorioDonadores,
     private val hospitales: DirectorioHospitales,
     private val hospitalDeUsuario: suspend (usuarioId: String) -> String?,
+    /** Hospitales cuyo panel ve la cuenta: el suyo, o todos si es ADMIN. */
+    private val hospitalesDeUsuario: suspend (usuarioId: String) -> List<String> = { listOfNotNull(hospitalDeUsuario(it)) },
     private val bus: BusDeEventos,
     private val reloj: Clock = Clock.systemUTC()
 ) : DirectorioUrgencias {
@@ -110,8 +112,20 @@ class SolicitudService(
     }
 
     suspend fun delHospital(usuario: UsuarioActual): List<SolicitudRespuesta> {
-        val hospitalId = hospitalDeUsuario(usuario.id) ?: throw Prohibido("Tu cuenta no pertenece a un hospital.")
-        return solicitudes.delHospital(hospitalId).map { it.aRespuesta(aceptaciones = aceptaciones(it)) }
+        val hospitalIds = hospitalesDeUsuario(usuario.id)
+        if (hospitalIds.isEmpty()) throw Prohibido("Tu cuenta no pertenece a un hospital.")
+        return hospitalIds.flatMap { solicitudes.delHospital(it) }
+            .sortedByDescending { it.creadaEn }
+            .map { it.aRespuesta(aceptaciones = aceptaciones(it)) }
+    }
+
+    /** Al eliminar un hospital, sus urgencias que siguen abiertas se cancelan. */
+    suspend fun cancelarAbiertasDe(hospitalId: String) {
+        solicitudes.delHospital(hospitalId)
+            .filter { it.estado == EstadoSolicitud.ACTIVA || it.estado == EstadoSolicitud.CUBIERTA }
+            .forEach {
+                solicitudes.guardar(it.copy(estado = EstadoSolicitud.CANCELADA, actualizadaEn = reloj.instant().toString()))
+            }
     }
 
     suspend fun cambiarEstado(usuario: UsuarioActual, id: String, estado: EstadoSolicitud): SolicitudRespuesta {

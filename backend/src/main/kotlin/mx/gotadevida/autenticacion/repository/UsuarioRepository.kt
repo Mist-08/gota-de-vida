@@ -31,7 +31,7 @@ interface UsuarioRepository {
 
     suspend fun borrar(id: String)
 
-    suspend fun administradores(): List<Usuario>
+    suspend fun conRol(rol: Rol): List<Usuario>
 }
 
 class MongoUsuarioRepository(db: MongoDatabase) : UsuarioRepository {
@@ -64,7 +64,7 @@ class MongoUsuarioRepository(db: MongoDatabase) : UsuarioRepository {
 
     override suspend fun conTokenFcm(token: String): List<Usuario> = coleccion.find(Filters.eq("tokensFcm", token)).toList()
 
-    override suspend fun administradores(): List<Usuario> = coleccion.find(Filters.eq("rol", Rol.ADMIN.name)).toList()
+    override suspend fun conRol(rol: Rol): List<Usuario> = coleccion.find(Filters.eq("rol", rol.name)).toList()
 
     override suspend fun borrar(id: String) {
         coleccion.deleteOne(Filters.eq("_id", id))

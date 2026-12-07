@@ -25,7 +25,7 @@ fun Route.citaRoutes(servicio: CitaService) {
             call.respond(servicio.horarios(id, call.request.queryParameters["fecha"]))
         }
         get("/api/v1/hospitales/me/citas") {
-            val usuario = call.exigirRol(Rol.HOSPITAL)
+            val usuario = call.exigirRol(Rol.HOSPITAL, Rol.ADMIN)
             call.respond(servicio.delHospital(usuario.id, call.request.queryParameters["fecha"]))
         }
         route("/api/v1/citas") {

@@ -37,6 +37,7 @@ import mx.gotadevida.core.notificaciones.consumidorNotificaciones
 import mx.gotadevida.core.seguridad.BCryptHasher
 import mx.gotadevida.core.seguridad.HasherContrasenas
 import mx.gotadevida.core.seguridad.JwtServicio
+import mx.gotadevida.core.seguridad.Rol
 import mx.gotadevida.donacion.repository.DonacionRepository
 import mx.gotadevida.donacion.repository.MongoDonacionRepository
 import mx.gotadevida.donacion.service.HistorialService
@@ -134,21 +135,33 @@ class Dependencias(
                 crearPerfilDonador = donadores::crearPerfil,
                 reloj = reloj
             )
+            // El panel del hospital: un hospital ve lo suyo y el ADMIN ve todos los hospitales.
+            val hospitalesDeUsuario: suspend (String) -> List<String> = { id ->
+                val usuario = repos.usuarios.buscarPorId(id)
+                when {
+                    usuario == null -> emptyList()
+                    usuario.rol == Rol.ADMIN -> repos.hospitales.listar().map { it.id }
+                    else -> listOfNotNull(usuario.hospitalId)
+                }
+            }
             val solicitudes = SolicitudService(
                 solicitudes = repos.solicitudes,
                 respuestas = repos.respuestas,
                 donadores = donadores,
                 hospitales = hospitales,
                 hospitalDeUsuario = autenticacion::hospitalDe,
+                hospitalesDeUsuario = hospitalesDeUsuario,
                 bus = bus,
                 reloj = reloj
             )
 
-            val citas = CitaService(repos.citas, donadores, hospitales, autenticacion::hospitalDe, bus, reloj)
+            val citas = CitaService(
+                repos.citas, donadores, hospitales, autenticacion::hospitalDe, bus, reloj, hospitalesDeUsuario
+            )
             val historial = HistorialService(repos.donaciones, donadores, bus, reloj)
             val estadisticas = EstadisticasService(
                 urgencias = solicitudes,
-                hospitalDeUsuario = autenticacion::hospitalDe,
+                hospitalesDeUsuario = hospitalesDeUsuario,
                 donacionesDe = historial::contarDeHospital,
                 citasHoyDe = { id -> citas.horariosOcupadosHoy(id) }
             )

@@ -16,6 +16,7 @@ import mx.gotadevida.core.dominio.DirectorioUsuarios
 import mx.gotadevida.core.errores.Conflicto
 import mx.gotadevida.core.errores.DatosInvalidos
 import mx.gotadevida.core.errores.NoAutorizado
+import mx.gotadevida.core.errores.NoEncontrado
 import mx.gotadevida.core.errores.Prohibido
 import mx.gotadevida.core.errores.validar
 import mx.gotadevida.core.seguridad.HasherContrasenas
@@ -133,7 +134,7 @@ class AutenticacionService(
             log.warn("ADMIN_EMAIL ya pertenece a una cuenta que no es de administrador; no se cambió nada.")
             return
         }
-        val admin = conCorreo ?: usuarios.administradores().firstOrNull()
+        val admin = conCorreo ?: usuarios.conRol(Rol.ADMIN).firstOrNull()
         if (admin != null) {
             val mismaContrasena = admin.passwordHash?.let { hasher.verificar(password, it) } == true
             if (admin.email == correo && mismaContrasena) return
@@ -184,6 +185,26 @@ class AutenticacionService(
     }
 
     suspend fun hospitalDe(usuarioId: String): String? = usuarios.buscarPorId(usuarioId)?.hospitalId
+
+    /** Para el ADMIN: todas las cuentas de un rol, por nombre. */
+    suspend fun listar(rol: Rol): List<UsuarioPublico> = usuarios.conRol(rol).sortedBy { it.nombre.lowercase() }.map { it.aPublico() }
+
+    /** Para el ADMIN: las cuentas del personal de un hospital. */
+    suspend fun cuentasDeHospital(hospitalId: String): List<UsuarioPublico> =
+        usuarios.deHospital(hospitalId).sortedBy { it.nombre.lowercase() }.map { it.aPublico() }
+
+    /** El ADMIN borra una cuenta de donador o de hospital. La del administrador no se puede borrar. */
+    suspend fun eliminarPorAdmin(usuarioId: String, borrarDatosDelDonador: suspend (String) -> Unit) {
+        val usuario = usuarios.buscarPorId(usuarioId) ?: throw NoEncontrado("No existe esa cuenta.")
+        if (usuario.rol == Rol.ADMIN) throw Prohibido("La cuenta de administrador no se puede eliminar.")
+        if (usuario.rol == Rol.DONADOR) borrarDatosDelDonador(usuarioId)
+        usuarios.borrar(usuarioId)
+    }
+
+    /** Al eliminar un hospital se borran las cuentas de su personal. */
+    suspend fun borrarCuentasDeHospital(hospitalId: String) {
+        usuarios.deHospital(hospitalId).forEach { usuarios.borrar(it.id) }
+    }
 
     override suspend fun tokensFcm(usuarioIds: Collection<String>): List<String> =
         if (usuarioIds.isEmpty()) emptyList() else usuarios.buscarPorIds(usuarioIds).flatMap { it.tokensFcm }.distinct()
