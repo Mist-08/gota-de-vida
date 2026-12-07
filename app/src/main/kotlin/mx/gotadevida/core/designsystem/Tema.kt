@@ -2,6 +2,7 @@ package mx.gotadevida.core.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
@@ -45,9 +46,12 @@ fun GotaDeVidaTema(oscuro: Boolean = isSystemInDarkTheme(), contenido: @Composab
         MaterialTheme(
             colorScheme = colores.aEsquemaMaterial(),
             typography = TipografiaGota,
-            shapes = FormasGota,
-            content = contenido
-        )
+            shapes = FormasGota
+        ) {
+            // Color de letra por defecto de toda la app: sin esto, el texto sin color propio
+            // sale negro también en modo oscuro (las pantallas ya no usan Scaffold).
+            CompositionLocalProvider(LocalContentColor provides colores.ink, content = contenido)
+        }
     }
 }
 
