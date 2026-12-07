@@ -156,7 +156,13 @@ class Dependencias(
             )
 
             val citas = CitaService(
-                repos.citas, donadores, hospitales, autenticacion::hospitalDe, bus, reloj, hospitalesDeUsuario
+                repos.citas,
+                donadores,
+                hospitales,
+                autenticacion::hospitalDe,
+                bus,
+                reloj,
+                hospitalesDeUsuario
             )
             val historial = HistorialService(repos.donaciones, donadores, bus, reloj)
             val estadisticas = EstadisticasService(

@@ -167,12 +167,12 @@ class CitaService(
 
     suspend fun buscar(id: String): Cita? = citas.buscarPorId(id)
 
-    /** Al borrar una cuenta, sus citas pendientes se cancelan para liberar el lugar. */
     /** Al eliminar un hospital, sus citas agendadas se cancelan. */
     suspend fun cancelarPendientesDeHospital(hospitalId: String) {
         citas.agendadasDeHospital(hospitalId, "").forEach { citas.guardar(it.copy(estado = EstadoCita.CANCELADA)) }
     }
 
+    /** Al borrar una cuenta, sus citas pendientes se cancelan para liberar el lugar. */
     suspend fun cancelarPendientesDe(donadorId: String) {
         citas.deDonador(donadorId).filter { it.estado == EstadoCita.AGENDADA }
             .forEach { citas.guardar(it.copy(estado = EstadoCita.CANCELADA)) }

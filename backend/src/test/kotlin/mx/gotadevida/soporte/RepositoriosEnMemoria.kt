@@ -1,7 +1,6 @@
 package mx.gotadevida.soporte
 
 import mx.gotadevida.autenticacion.entity.Usuario
-import mx.gotadevida.core.seguridad.Rol
 import mx.gotadevida.autenticacion.repository.UsuarioRepository
 import mx.gotadevida.chatbot.entity.Conversacion
 import mx.gotadevida.chatbot.entity.PreguntaFrecuente
@@ -14,6 +13,7 @@ import mx.gotadevida.core.dominio.PuntoGeo
 import mx.gotadevida.core.dominio.TipoSangre
 import mx.gotadevida.core.errores.Conflicto
 import mx.gotadevida.core.seguridad.HasherContrasenas
+import mx.gotadevida.core.seguridad.Rol
 import mx.gotadevida.donacion.entity.Donacion
 import mx.gotadevida.donacion.repository.DonacionRepository
 import mx.gotadevida.donador.entity.Donador

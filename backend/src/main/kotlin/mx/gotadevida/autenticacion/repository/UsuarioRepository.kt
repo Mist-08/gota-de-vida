@@ -7,9 +7,9 @@ import com.mongodb.kotlin.client.coroutine.MongoDatabase
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import mx.gotadevida.autenticacion.entity.Usuario
-import mx.gotadevida.core.seguridad.Rol
 import mx.gotadevida.core.db.Colecciones
 import mx.gotadevida.core.errores.Conflicto
+import mx.gotadevida.core.seguridad.Rol
 
 interface UsuarioRepository {
     /** Lanza [Conflicto] si el correo ya existe. */
