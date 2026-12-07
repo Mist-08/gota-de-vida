@@ -5,12 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -51,12 +53,15 @@ import mx.gotadevida.autenticacion.viewmodel.InicioSesionViewModel
 import mx.gotadevida.autenticacion.viewmodel.RegistroViewModel
 import mx.gotadevida.core.designsystem.Espacio
 import mx.gotadevida.core.designsystem.GotaTema
+import mx.gotadevida.core.designsystem.componentes.BarraRoja
 import mx.gotadevida.core.designsystem.componentes.BarraSuperior
 import mx.gotadevida.core.designsystem.componentes.BotonPrincipal
 import mx.gotadevida.core.designsystem.componentes.BotonSecundario
 import mx.gotadevida.core.designsystem.componentes.CampoTexto
+import mx.gotadevida.core.designsystem.componentes.ColoresEncabezado
 import mx.gotadevida.core.designsystem.componentes.Icono
 import mx.gotadevida.core.designsystem.componentes.MensajeError
+import mx.gotadevida.core.designsystem.componentes.PantallaConEncabezado
 import mx.gotadevida.core.designsystem.componentes.texto
 
 @Composable
@@ -87,8 +92,12 @@ fun RegistroScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     LaunchedEffect(estado.listo) { if (estado.listo) alRegistrarse() }
 
-    PantallaFormulario(alRegresar = alRegresar, paso = stringResource(R.string.registro_paso)) {
-        Encabezado(stringResource(R.string.registro_titulo), stringResource(R.string.registro_subtitulo))
+    PantallaFormulario(
+        stringResource(R.string.registro_titulo),
+        stringResource(R.string.registro_subtitulo),
+        alRegresar = alRegresar,
+        paso = stringResource(R.string.registro_paso)
+    ) {
         BotonGoogle(
             habilitado = !estado.enviando,
             alToken = viewModel::conGoogle,
@@ -144,8 +153,11 @@ fun InicioSesionScreen(alRegresar: () -> Unit, alEntrar: () -> Unit, viewModel: 
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     LaunchedEffect(estado.listo) { if (estado.listo) alEntrar() }
 
-    PantallaFormulario(alRegresar = alRegresar) {
-        Encabezado(stringResource(R.string.inicio_sesion_titulo), stringResource(R.string.inicio_sesion_subtitulo))
+    PantallaFormulario(
+        stringResource(R.string.inicio_sesion_titulo),
+        stringResource(R.string.inicio_sesion_subtitulo),
+        alRegresar = alRegresar
+    ) {
         BotonGoogle(
             habilitado = !estado.enviando,
             alToken = viewModel::conGoogle,
@@ -177,35 +189,33 @@ fun InicioSesionScreen(alRegresar: () -> Unit, alEntrar: () -> Unit, viewModel: 
 
 // ---------- Piezas compartidas ----------
 
+/** Formularios de cuenta con el mismo bloque rojo que la bienvenida. */
 @Composable
-private fun PantallaFormulario(alRegresar: () -> Unit, paso: String? = null, contenido: @Composable () -> Unit) {
-    val colores = GotaTema.colores
-    Scaffold(containerColor = colores.surface) { relleno ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-            verticalArrangement = Arrangement.spacedBy(Espacio.x6)
-        ) {
-            BarraSuperior(alRegresar = alRegresar) {
-                if (paso != null) {
-                    Text(paso, style = MaterialTheme.typography.labelLarge, color = colores.inkMuted)
-                }
+private fun PantallaFormulario(
+    titulo: String,
+    subtitulo: String,
+    alRegresar: () -> Unit,
+    paso: String? = null,
+    contenido: @Composable ColumnScope.() -> Unit
+) {
+    PantallaConEncabezado(
+        titulo = titulo,
+        alRegresar = alRegresar,
+        acciones = {
+            if (paso != null) {
+                Text(
+                    paso,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ColoresEncabezado.tinta,
+                    modifier = Modifier.padding(end = Espacio.x2)
+                )
             }
-            contenido()
-        }
-    }
-}
-
-@Composable
-private fun Encabezado(titulo: String, subtitulo: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.x2)) {
-        Text(titulo, style = MaterialTheme.typography.headlineLarge)
-        Text(subtitulo, style = MaterialTheme.typography.bodyLarge, color = GotaTema.colores.inkMuted)
-    }
+        },
+        enEncabezado = {
+            Text(subtitulo, style = MaterialTheme.typography.bodyLarge, color = ColoresEncabezado.tinta.copy(alpha = 0.85f))
+        },
+        contenido = contenido
+    )
 }
 
 /** "Continuar con Google": solo aparece si la app tiene configurado el ID de cliente. */

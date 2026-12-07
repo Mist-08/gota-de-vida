@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,11 +42,14 @@ import mx.gotadevida.chatbot.entity.MensajeChat
 import mx.gotadevida.chatbot.viewmodel.ChatViewModel
 import mx.gotadevida.core.designsystem.Espacio
 import mx.gotadevida.core.designsystem.GotaTema
+import mx.gotadevida.core.designsystem.componentes.BarraRoja
 import mx.gotadevida.core.designsystem.componentes.BarraSuperior
 import mx.gotadevida.core.designsystem.componentes.BotonTexto
 import mx.gotadevida.core.designsystem.componentes.CampoTexto
+import mx.gotadevida.core.designsystem.componentes.ColoresEncabezado
 import mx.gotadevida.core.designsystem.componentes.Icono
 import mx.gotadevida.core.designsystem.componentes.MensajeError
+import mx.gotadevida.core.designsystem.componentes.PantallaConEncabezado
 import mx.gotadevida.core.designsystem.componentes.texto
 
 /** Chat con Gota: burbujas del sistema de diseño, respuestas rápidas y campo de texto. */
@@ -57,76 +62,70 @@ fun ChatScreen(alRegresar: () -> Unit, viewModel: ChatViewModel = hiltViewModel(
         if (estado.mensajes.isNotEmpty()) lista.animateScrollToItem(estado.mensajes.size)
     }
 
-    Scaffold(containerColor = colores.surface) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno).imePadding()) {
-            BarraSuperior(
-                modifier = Modifier.padding(horizontal = Espacio.x4),
-                alRegresar = alRegresar,
-                titulo = stringResource(R.string.chat_titulo)
-            )
-            LazyColumn(
-                state = lista,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(Espacio.x2),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(Espacio.x4)
-            ) {
-                item { Burbuja(MensajeChat(Autor.GOTA, stringResource(R.string.chat_bienvenida), "")) }
-                items(estado.mensajes) { Burbuja(it) }
-                if (estado.enviando) {
-                    item {
-                        CircularProgressIndicator(Modifier.padding(Espacio.x2), color = colores.sangre)
-                    }
+    Column(Modifier.fillMaxSize().background(colores.surface).navigationBarsPadding().imePadding()) {
+        BarraRoja(stringResource(R.string.chat_titulo), alRegresar)
+        LazyColumn(
+            state = lista,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Espacio.x2),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(Espacio.x4)
+        ) {
+            item { Burbuja(MensajeChat(Autor.GOTA, stringResource(R.string.chat_bienvenida), "")) }
+            items(estado.mensajes) { Burbuja(it) }
+            if (estado.enviando) {
+                item {
+                    CircularProgressIndicator(Modifier.padding(Espacio.x2), color = colores.sangre)
                 }
             }
-            estado.fallo?.let { f ->
-                Column(Modifier.padding(horizontal = Espacio.x4)) {
-                    MensajeError(f.texto())
-                    estado.sinEnviar?.let {
-                        BotonTexto(stringResource(R.string.accion_reintentar_envio), alPulsar = {
-                            viewModel.enviar(it)
-                        })
-                    }
-                }
-            }
-            if (estado.opciones.isNotEmpty()) {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.x2),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Espacio.x4)
-                ) {
-                    items(estado.opciones) { o ->
-                        AssistChip(onClick = {
-                            viewModel.enviar(o)
-                        }, label = { Text(textoOpcion(o)) }, enabled = !estado.enviando)
-                    }
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(Espacio.x4),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Espacio.x2)
-            ) {
-                Box(Modifier.weight(1f)) {
-                    CampoTexto(
-                        valor = estado.borrador,
-                        alCambiar = viewModel::onBorrador,
-                        etiqueta = stringResource(R.string.chat_escribe),
-                        accionTeclado = ImeAction.Send,
-                        alConfirmar = { viewModel.enviar() }
-                    )
-                }
-                IconButton(onClick = {
-                    viewModel.enviar()
-                }, enabled = estado.borrador.isNotBlank() && !estado.enviando) {
-                    Icono(R.drawable.ic_enviar, stringResource(R.string.chat_enviar), color = colores.sangre)
-                }
-            }
-            Text(
-                stringResource(R.string.aviso_medico),
-                style = MaterialTheme.typography.labelSmall,
-                color = colores.inkMuted,
-                modifier = Modifier.padding(start = Espacio.x4, end = Espacio.x4, bottom = Espacio.x2)
-            )
         }
+        estado.fallo?.let { f ->
+            Column(Modifier.padding(horizontal = Espacio.x4)) {
+                MensajeError(f.texto())
+                estado.sinEnviar?.let {
+                    BotonTexto(stringResource(R.string.accion_reintentar_envio), alPulsar = {
+                        viewModel.enviar(it)
+                    })
+                }
+            }
+        }
+        if (estado.opciones.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(Espacio.x2),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Espacio.x4)
+            ) {
+                items(estado.opciones) { o ->
+                    AssistChip(onClick = {
+                        viewModel.enviar(o)
+                    }, label = { Text(textoOpcion(o)) }, enabled = !estado.enviando)
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(Espacio.x4),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.x2)
+        ) {
+            Box(Modifier.weight(1f)) {
+                CampoTexto(
+                    valor = estado.borrador,
+                    alCambiar = viewModel::onBorrador,
+                    etiqueta = stringResource(R.string.chat_escribe),
+                    accionTeclado = ImeAction.Send,
+                    alConfirmar = { viewModel.enviar() }
+                )
+            }
+            IconButton(onClick = {
+                viewModel.enviar()
+            }, enabled = estado.borrador.isNotBlank() && !estado.enviando) {
+                Icono(R.drawable.ic_enviar, stringResource(R.string.chat_enviar), color = colores.sangre)
+            }
+        }
+        Text(
+            stringResource(R.string.aviso_medico),
+            style = MaterialTheme.typography.labelSmall,
+            color = colores.inkMuted,
+            modifier = Modifier.padding(start = Espacio.x4, end = Espacio.x4, bottom = Espacio.x2)
+        )
     }
 }
 

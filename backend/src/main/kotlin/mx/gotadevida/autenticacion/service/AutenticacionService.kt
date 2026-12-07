@@ -201,6 +201,13 @@ class AutenticacionService(
         usuarios.borrar(usuarioId)
     }
 
+    /** El ADMIN le pone una contraseña nueva a cualquier cuenta (por ejemplo, si alguien la olvidó). */
+    suspend fun restablecerPorAdmin(usuarioId: String, password: String) {
+        validarContrasena(password)
+        val usuario = usuarios.buscarPorId(usuarioId) ?: throw NoEncontrado("No existe esa cuenta.")
+        usuarios.actualizar(usuario.copy(passwordHash = hasher.hashear(password)))
+    }
+
     /** Al eliminar un hospital se borran las cuentas de su personal. */
     suspend fun borrarCuentasDeHospital(hospitalId: String) {
         usuarios.deHospital(hospitalId).forEach { usuarios.borrar(it.id) }

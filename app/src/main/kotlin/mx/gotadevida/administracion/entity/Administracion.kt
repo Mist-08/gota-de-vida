@@ -31,6 +31,9 @@ data class DatosHospital(
 data class CuentaAdmin(val id: String, val nombre: String, val email: String, val rol: String, val hospitalId: String? = null)
 
 @Serializable
+data class NuevaContrasena(val password: String)
+
+@Serializable
 data class NuevaCuentaHospital(val nombre: String, val email: String, val password: String)
 
 /** Reglas para poder donar que el administrador puede cambiar. */

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -46,34 +48,22 @@ import mx.gotadevida.autenticacion.ui.texto
 import mx.gotadevida.core.designsystem.Espacio
 import mx.gotadevida.core.designsystem.GotaTema
 import mx.gotadevida.core.designsystem.Radio
+import mx.gotadevida.core.designsystem.componentes.BarraRoja
 import mx.gotadevida.core.designsystem.componentes.BarraSuperior
 import mx.gotadevida.core.designsystem.componentes.BotonPrincipal
 import mx.gotadevida.core.designsystem.componentes.BotonSecundario
 import mx.gotadevida.core.designsystem.componentes.BotonTexto
 import mx.gotadevida.core.designsystem.componentes.CampoTexto
+import mx.gotadevida.core.designsystem.componentes.ColoresEncabezado
 import mx.gotadevida.core.designsystem.componentes.EstadoVacio
 import mx.gotadevida.core.designsystem.componentes.MensajeError
+import mx.gotadevida.core.designsystem.componentes.PantallaConEncabezado
 import mx.gotadevida.core.designsystem.componentes.texto
 
 /** Pantalla con desplazamiento, barra para regresar y título: la base de todas las de administración. */
 @Composable
-private fun PantallaAdmin(titulo: String, alRegresar: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
-    Scaffold(containerColor = GotaTema.colores.surface) { relleno ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-            verticalArrangement = Arrangement.spacedBy(Espacio.x4)
-        ) {
-            BarraSuperior(alRegresar = alRegresar)
-            Text(titulo, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
-            contenido()
-        }
-    }
-}
+private fun PantallaAdmin(titulo: String, alRegresar: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) =
+    PantallaConEncabezado(titulo = titulo, alRegresar = alRegresar, contenido = contenido)
 
 /** Renglón que se puede tocar, con título y detalle. */
 @Composable
@@ -107,6 +97,52 @@ private fun ConfirmarBorrado(titulo: String, texto: String, alConfirmar: () -> U
         },
         dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.accion_cancelar)) } }
     )
+}
+
+/** Pide la contraseña nueva de una cuenta. Mínimo 8 caracteres, igual que al registrarse. */
+@Composable
+private fun DialogoNuevaContrasena(nombre: String, alGuardar: (String) -> Unit, alCancelar: () -> Unit) {
+    var contrasena by rememberSaveable { mutableStateOf("") }
+    var corta by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = alCancelar,
+        title = { Text(stringResource(R.string.admin_nueva_contrasena)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.x3)) {
+                Text(stringResource(R.string.admin_nueva_contrasena_texto, nombre), style = MaterialTheme.typography.bodyMedium)
+                CampoTexto(
+                    contrasena,
+                    {
+                        contrasena = it
+                        corta = false
+                    },
+                    stringResource(R.string.campo_contrasena),
+                    ayuda = stringResource(R.string.campo_contrasena_ayuda),
+                    error = if (corta) stringResource(R.string.error_password_corta) else null,
+                    tipoTeclado = KeyboardType.Password,
+                    accionTeclado = ImeAction.Done,
+                    esContrasena = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (contrasena.length < 8) corta = true else alGuardar(contrasena) }) {
+                Text(stringResource(R.string.admin_guardar))
+            }
+        },
+        dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.accion_cancelar)) } }
+    )
+}
+
+@Composable
+private fun AvisoContrasena(nombre: String?) {
+    nombre?.let {
+        Text(
+            stringResource(R.string.admin_contrasena_cambiada, it),
+            color = GotaTema.colores.vida,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }
 
 @Composable
@@ -161,6 +197,7 @@ fun EditarHospitalScreen(alRegresar: () -> Unit, viewModel: EditarHospitalViewMo
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var confirmarHospital by rememberSaveable { mutableStateOf(false) }
     var cuentaPorQuitar by rememberSaveable { mutableStateOf<String?>(null) }
+    var cuentaContrasena by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(estado.eliminado) { if (estado.eliminado) alRegresar() }
 
     val titulo = if (estado.esNuevo) R.string.admin_nuevo_hospital else R.string.admin_editar_hospital
@@ -232,9 +269,13 @@ fun EditarHospitalScreen(alRegresar: () -> Unit, viewModel: EditarHospitalViewMo
             if (estado.cuentas.isEmpty()) {
                 EstadoVacio(stringResource(R.string.admin_sin_cuentas), R.drawable.ic_persona)
             }
+            AvisoContrasena(estado.contrasenaCambiadaDe)
             estado.cuentas.forEach { c ->
                 Renglon(c.nombre, c.email) {
-                    BotonTexto(stringResource(R.string.admin_quitar), alPulsar = { cuentaPorQuitar = c.id }, peligroso = true)
+                    Column(horizontalAlignment = Alignment.End) {
+                        BotonTexto(stringResource(R.string.admin_contrasena), alPulsar = { cuentaContrasena = c.id })
+                        BotonTexto(stringResource(R.string.admin_quitar), alPulsar = { cuentaPorQuitar = c.id }, peligroso = true)
+                    }
                 }
             }
             Text(stringResource(R.string.admin_agregar_cuenta), style = MaterialTheme.typography.titleMedium)
@@ -276,6 +317,16 @@ fun EditarHospitalScreen(alRegresar: () -> Unit, viewModel: EditarHospitalViewMo
                 viewModel.eliminar()
             },
             alCancelar = { confirmarHospital = false }
+        )
+    }
+    cuentaContrasena?.let { cuentaId ->
+        DialogoNuevaContrasena(
+            nombre = estado.cuentas.firstOrNull { it.id == cuentaId }?.nombre.orEmpty(),
+            alGuardar = {
+                cuentaContrasena = null
+                viewModel.restablecerContrasena(cuentaId, it)
+            },
+            alCancelar = { cuentaContrasena = null }
         )
     }
     cuentaPorQuitar?.let { cuentaId ->
@@ -340,6 +391,7 @@ fun ReglasAdminScreen(alRegresar: () -> Unit, viewModel: ReglasAdminViewModel = 
 fun DonadoresAdminScreen(alRegresar: () -> Unit, viewModel: DonadoresAdminViewModel = hiltViewModel()) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var porEliminar by rememberSaveable { mutableStateOf<String?>(null) }
+    var paraContrasena by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { viewModel.actualizar() }
     PantallaAdmin(stringResource(R.string.admin_donadores), alRegresar) {
         estado.fallo?.let { MensajeError(it.texto()) }
@@ -350,17 +402,31 @@ fun DonadoresAdminScreen(alRegresar: () -> Unit, viewModel: DonadoresAdminViewMo
 
             else -> {
                 Text(
-                    stringResource(R.string.admin_total_donadores, estado.donadores.size),
+                    pluralStringResource(R.plurals.admin_total_donadores, estado.donadores.size, estado.donadores.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = GotaTema.colores.inkMuted
                 )
+                AvisoContrasena(estado.contrasenaCambiadaDe)
                 estado.donadores.forEach { d ->
                     Renglon(d.nombre, d.email) {
-                        BotonTexto(stringResource(R.string.admin_eliminar), alPulsar = { porEliminar = d.id }, peligroso = true)
+                        Column(horizontalAlignment = Alignment.End) {
+                            BotonTexto(stringResource(R.string.admin_contrasena), alPulsar = { paraContrasena = d.id })
+                            BotonTexto(stringResource(R.string.admin_eliminar), alPulsar = { porEliminar = d.id }, peligroso = true)
+                        }
                     }
                 }
             }
         }
+    }
+    paraContrasena?.let { id ->
+        DialogoNuevaContrasena(
+            nombre = estado.donadores.firstOrNull { it.id == id }?.nombre.orEmpty(),
+            alGuardar = {
+                paraContrasena = null
+                viewModel.restablecerContrasena(id, it)
+            },
+            alCancelar = { paraContrasena = null }
+        )
     }
     porEliminar?.let { id ->
         ConfirmarBorrado(

@@ -1,12 +1,15 @@
 package mx.gotadevida
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import dagger.hilt.android.AndroidEntryPoint
 import mx.gotadevida.core.designsystem.GotaDeVidaTema
 import mx.gotadevida.core.navegacion.NavegacionGota
@@ -22,7 +25,9 @@ class MainActivity : AppCompatActivity() {
     private val solicitudAbierta = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        installSplashScreen()
+        // Todas las pantallas empiezan con el bloque rojo: los íconos de la barra de estado van en blanco.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         solicitudAbierta.value = intent?.getStringExtra(AvisosPush.EXTRA_SOLICITUD)
         setContent {

@@ -26,6 +26,9 @@ jobs:
       FIREBASE_PROJECT_ID: gen-lang-client-0524179591
       FIREBASE_SENDER_ID: "289057409750"
       FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      # Llave de la versión final (opcional): sin estos secretos solo se arma el APK de depuración.
+      FIRMA_KEYSTORE_BASE64: ${{ secrets.FIRMA_KEYSTORE_BASE64 }}
+      FIRMA_CLAVE: ${{ secrets.FIRMA_CLAVE }}
     defaults:
       run:
         working-directory: app
@@ -48,10 +51,12 @@ jobs:
           curl -sSfL -o /tmp/ktlint.jar https://repo.maven.apache.org/maven2/com/pinterest/ktlint/ktlint-cli/1.8.0/ktlint-cli-1.8.0-all.jar
           java -jar /tmp/ktlint.jar "src/**/*.kt"
 
-      - name: Lint, pruebas y APK de depuración
+      # verifyRoborazziDebug corre todas las pruebas y compara las capturas de pantalla
+      # con las guardadas en src/test/capturas: si una pantalla cambió sin querer, falla.
+      - name: Lint, pruebas, capturas y APK de depuración
         run: |
           chmod +x gradlew
-          ./gradlew lintDebug testDebugUnitTest assembleDebug
+          ./gradlew lintDebug verifyRoborazziDebug assembleDebug
 
       - name: Configuración que quedó en el APK
         run: grep -hE 'API_BASE_URL|GOOGLE_WEB_CLIENT_ID|FIREBASE_APP_ID' build/generated/source/buildConfig/debug/mx/gotadevida/BuildConfig.java
@@ -63,6 +68,23 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: APK final firmado
+        run: |
+          if [ -z "$FIRMA_KEYSTORE_BASE64" ]; then
+            echo "Sin la llave de la versión final (secreto FIRMA_KEYSTORE_BASE64): se omite."
+            exit 0
+          fi
+          echo "$FIRMA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/firma-final.jks"
+          FIRMA_ARCHIVO="$RUNNER_TEMP/firma-final.jks" ./gradlew assembleRelease
+          rm -f "$RUNNER_TEMP/firma-final.jks"
+
+      - name: Subir APK final
+        uses: actions/upload-artifact@v4
+        with:
+          name: gota-de-vida-apk-final
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
+
       - name: Subir reportes
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,4 +93,5 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
+            app/build/outputs/roborazzi/
           if-no-files-found: ignore

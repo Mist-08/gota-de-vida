@@ -302,7 +302,18 @@
     <string name="admin_regla_requisitos">Requirements donors see</string>
     <string name="admin_regla_requisitos_ayuda">One per line.</string>
     <string name="admin_sin_donadores">There are no donors yet.</string>
-    <string name="admin_total_donadores">%1$d registered donors</string>
     <string name="admin_eliminar_donador">Delete donor</string>
     <string name="admin_eliminar_donador_texto">Their account, profile and pending appointments are deleted. This can\'t be undone.</string>
+    <string name="admin_contrasena">Password</string>
+    <string name="admin_nueva_contrasena">New password</string>
+    <string name="admin_nueva_contrasena_texto">Type the new password for %1$s and share it with them.</string>
+    <string name="admin_contrasena_cambiada">Done: %1$s has a new password.</string>
+    <string name="ajustes_apariencia">Appearance</string>
+    <string name="tema_sistema">Same as phone</string>
+    <string name="tema_claro">Light</string>
+    <string name="tema_oscuro">Dark</string>
+    <plurals name="admin_total_donadores">
+        <item quantity="one">%d registered donor</item>
+        <item quantity="other">%d registered donors</item>
+    </plurals>
 </resources>

@@ -4,11 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -38,11 +40,14 @@ import mx.gotadevida.core.designsystem.Espacio
 import mx.gotadevida.core.designsystem.GotaTema
 import mx.gotadevida.core.designsystem.Radio
 import mx.gotadevida.core.designsystem.componentes.BannerAviso
+import mx.gotadevida.core.designsystem.componentes.BarraRoja
 import mx.gotadevida.core.designsystem.componentes.BarraSuperior
 import mx.gotadevida.core.designsystem.componentes.BotonPrincipal
 import mx.gotadevida.core.designsystem.componentes.BotonSecundario
 import mx.gotadevida.core.designsystem.componentes.ChipTipoSangre
+import mx.gotadevida.core.designsystem.componentes.ColoresEncabezado
 import mx.gotadevida.core.designsystem.componentes.Icono
+import mx.gotadevida.core.designsystem.componentes.PantallaConEncabezado
 import mx.gotadevida.core.designsystem.componentes.formatoFecha
 import mx.gotadevida.donador.service.EstadoDonacion
 import mx.gotadevida.donador.viewmodel.InicioViewModel
@@ -61,74 +66,57 @@ fun InicioScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val colores = GotaTema.colores
 
-    Scaffold(containerColor = colores.surface) { relleno ->
-        Column(Modifier.fillMaxSize().padding(relleno)) {
-            if (estado.sinConexion) {
-                BannerAviso(
-                    stringResource(R.string.inicio_sin_conexion),
-                    R.drawable.ic_nube_tachada
-                )
-            }
-            PullToRefreshBox(
-                isRefreshing = estado.actualizando,
-                onRefresh = viewModel::actualizar,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-                    verticalArrangement = Arrangement.spacedBy(Espacio.x6)
-                ) {
-                    BarraSuperior {
-                        IconButton(onClick = alAbrirAjustes) {
-                            Icono(R.drawable.ic_ajustes, stringResource(R.string.accion_ajustes))
-                        }
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Espacio.x3)
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.inicio_hola),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colores.inkMuted
-                            )
-                            Text(
-                                estado.nombre,
-                                style = MaterialTheme.typography.headlineLarge,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        }
-                        estado.etiquetaTipoSangre?.let { tipo ->
-                            val descripcion = stringResource(R.string.cd_tipo_sangre, tipo)
-                            ChipTipoSangre(tipo, Modifier.semantics { contentDescription = descripcion })
-                        }
-                    }
-
-                    TarjetaEstado(estado.estadoDonacion, alEditarPerfil)
-                    cita()
-
-                    // La lista viene de la funcionalidad `solicitud`; la navegación la conecta aquí.
-                    urgencias()
-
-                    if (estado.estadoDonacion !is EstadoDonacion.CompletarPerfil &&
-                        estado.estadoDonacion !is EstadoDonacion.Cargando
-                    ) {
-                        BotonSecundario(stringResource(R.string.chat_hablar_con_gota), alPulsar = alChat)
-                        BotonSecundario(stringResource(R.string.historial_titulo), alPulsar = alHistorial)
-                        BotonSecundario(stringResource(R.string.inicio_editar_perfil), alPulsar = alEditarPerfil)
-                    }
+    PullToRefreshBox(
+        isRefreshing = estado.actualizando,
+        onRefresh = viewModel::actualizar,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        PantallaConEncabezado(
+            titulo = estado.nombre,
+            antesDelTitulo = stringResource(R.string.inicio_hola),
+            acciones = {
+                IconButton(onClick = alAbrirAjustes) {
+                    Icono(R.drawable.ic_ajustes, stringResource(R.string.accion_ajustes), color = ColoresEncabezado.tinta)
+                }
+            },
+            enEncabezado = {
+                estado.etiquetaTipoSangre?.let { tipo ->
+                    val descripcion = stringResource(R.string.cd_tipo_sangre, tipo)
+                    // Sobre el rojo, el tipo va en "negativo": fondo de la tinta y letra del rojo.
                     Text(
-                        stringResource(R.string.aviso_medico),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colores.inkMuted
+                        tipo,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ColoresEncabezado.fondo,
+                        modifier = Modifier
+                            .padding(top = Espacio.x2)
+                            .background(ColoresEncabezado.tinta, Radio.completo)
+                            .padding(horizontal = Espacio.x4, vertical = Espacio.x1)
+                            .semantics { contentDescription = descripcion }
                     )
-                    Spacer(Modifier.height(Espacio.x4))
                 }
             }
+        ) {
+            if (estado.sinConexion) {
+                BannerAviso(stringResource(R.string.inicio_sin_conexion), R.drawable.ic_nube_tachada)
+            }
+            TarjetaEstado(estado.estadoDonacion, alEditarPerfil)
+            cita()
+
+            // La lista viene de la funcionalidad `solicitud`; la navegación la conecta aquí.
+            urgencias()
+
+            if (estado.estadoDonacion !is EstadoDonacion.CompletarPerfil &&
+                estado.estadoDonacion !is EstadoDonacion.Cargando
+            ) {
+                BotonSecundario(stringResource(R.string.chat_hablar_con_gota), alPulsar = alChat)
+                BotonSecundario(stringResource(R.string.historial_titulo), alPulsar = alHistorial)
+                BotonSecundario(stringResource(R.string.inicio_editar_perfil), alPulsar = alEditarPerfil)
+            }
+            Text(
+                stringResource(R.string.aviso_medico),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colores.inkMuted
+            )
         }
     }
 }

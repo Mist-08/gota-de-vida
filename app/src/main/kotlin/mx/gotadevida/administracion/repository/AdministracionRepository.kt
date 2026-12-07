@@ -4,6 +4,7 @@ import javax.inject.Inject
 import mx.gotadevida.administracion.entity.CuentaAdmin
 import mx.gotadevida.administracion.entity.DatosHospital
 import mx.gotadevida.administracion.entity.HospitalAdmin
+import mx.gotadevida.administracion.entity.NuevaContrasena
 import mx.gotadevida.administracion.entity.NuevaCuentaHospital
 import mx.gotadevida.administracion.entity.ReglasAdmin
 import mx.gotadevida.core.network.Resultado
@@ -41,6 +42,9 @@ interface AdministracionApi {
     @DELETE("api/v1/usuarios/{id}")
     suspend fun eliminarUsuario(@Path("id") id: String)
 
+    @PUT("api/v1/usuarios/{id}/password")
+    suspend fun restablecerContrasena(@Path("id") id: String, @Body contrasena: NuevaContrasena)
+
     @GET("api/v1/reglas-elegibilidad")
     suspend fun reglas(): ReglasAdmin
 
@@ -67,6 +71,9 @@ interface AdministracionRepository {
     /** Quita una cuenta de donador o de hospital. */
     suspend fun eliminarCuenta(id: String): Resultado<Unit>
 
+    /** Le pone una contraseña nueva a cualquier cuenta. */
+    suspend fun restablecerContrasena(id: String, password: String): Resultado<Unit>
+
     suspend fun reglas(): Resultado<ReglasAdmin>
 
     suspend fun guardarReglas(reglas: ReglasAdmin): Resultado<ReglasAdmin>
@@ -88,6 +95,9 @@ class AdministracionRepositoryRed @Inject constructor(private val api: Administr
     override suspend fun donadores() = llamarApi { api.usuarios("DONADOR") }
 
     override suspend fun eliminarCuenta(id: String) = llamarApi { api.eliminarUsuario(id) }
+
+    override suspend fun restablecerContrasena(id: String, password: String) =
+        llamarApi { api.restablecerContrasena(id, NuevaContrasena(password)) }
 
     override suspend fun reglas() = llamarApi { api.reglas() }
 

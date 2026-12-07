@@ -61,6 +61,7 @@ data class EditarHospitalUiState(
     val guardando: Boolean = false,
     val guardado: Boolean = false,
     val eliminado: Boolean = false,
+    val contrasenaCambiadaDe: String? = null,
     val fallo: FalloApp? = null
 ) {
     val esNuevo: Boolean get() = hospitalId == null
@@ -196,6 +197,16 @@ class EditarHospitalViewModel @Inject constructor(private val repositorio: Admin
         }
     }
 
+    fun restablecerContrasena(cuentaId: String, password: String) {
+        val nombre = _estado.value.cuentas.firstOrNull { it.id == cuentaId }?.nombre ?: return
+        viewModelScope.launch {
+            when (val r = repositorio.restablecerContrasena(cuentaId, password)) {
+                is Resultado.Exito -> _estado.update { it.copy(contrasenaCambiadaDe = nombre, fallo = null) }
+                is Resultado.Fallo -> _estado.update { it.copy(fallo = r.fallo) }
+            }
+        }
+    }
+
     fun quitarCuenta(cuentaId: String) {
         val id = _estado.value.hospitalId ?: return
         viewModelScope.launch {
@@ -300,7 +311,12 @@ class ReglasAdminViewModel @Inject constructor(private val repositorio: Administ
 
 // ---------- Donadores ----------
 
-data class DonadoresAdminUiState(val donadores: List<CuentaAdmin> = emptyList(), val cargando: Boolean = true, val fallo: FalloApp? = null)
+data class DonadoresAdminUiState(
+    val donadores: List<CuentaAdmin> = emptyList(),
+    val cargando: Boolean = true,
+    val contrasenaCambiadaDe: String? = null,
+    val fallo: FalloApp? = null
+)
 
 @HiltViewModel
 class DonadoresAdminViewModel @Inject constructor(private val repositorio: AdministracionRepository) : ViewModel() {
@@ -312,6 +328,16 @@ class DonadoresAdminViewModel @Inject constructor(private val repositorio: Admin
             when (val r = repositorio.donadores()) {
                 is Resultado.Exito -> _estado.update { it.copy(donadores = r.valor, cargando = false, fallo = null) }
                 is Resultado.Fallo -> _estado.update { it.copy(cargando = false, fallo = r.fallo) }
+            }
+        }
+    }
+
+    fun restablecerContrasena(id: String, password: String) {
+        val nombre = _estado.value.donadores.firstOrNull { it.id == id }?.nombre ?: return
+        viewModelScope.launch {
+            when (val r = repositorio.restablecerContrasena(id, password)) {
+                is Resultado.Exito -> _estado.update { it.copy(contrasenaCambiadaDe = nombre, fallo = null) }
+                is Resultado.Fallo -> _estado.update { it.copy(fallo = r.fallo) }
             }
         }
     }

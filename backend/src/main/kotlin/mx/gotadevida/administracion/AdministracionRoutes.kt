@@ -8,6 +8,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.put
+import mx.gotadevida.autenticacion.entity.NuevaContrasenaSolicitud
 import mx.gotadevida.autenticacion.service.AutenticacionService
 import mx.gotadevida.cita.service.CitaService
 import mx.gotadevida.core.errores.DatosInvalidos
@@ -20,7 +21,7 @@ import mx.gotadevida.solicitud.service.SolicitudService
 
 /**
  * Lo que solo hace el ADMIN: editar y eliminar hospitales, ver y quitar las cuentas de su personal,
- * y ver o eliminar cuentas de donadores. Crear hospitales y cuentas de hospital, y cambiar las reglas,
+ * ver o eliminar cuentas de donadores y ponerle contraseña nueva a cualquier cuenta. Crear hospitales y cuentas de hospital, y cambiar las reglas,
  * siguen en sus propias rutas.
  */
 fun Route.administracionRoutes(
@@ -58,6 +59,11 @@ fun Route.administracionRoutes(
                 Rol.entries.firstOrNull { it.name == texto.uppercase() } ?: throw DatosInvalidos("Ese rol no existe.")
             } ?: Rol.DONADOR
             call.respond(autenticacion.listar(rol))
+        }
+        put("/api/v1/usuarios/{id}/password") {
+            call.exigirRol(Rol.ADMIN)
+            autenticacion.restablecerPorAdmin(call.id(), call.receive<NuevaContrasenaSolicitud>().password)
+            call.respond(HttpStatusCode.NoContent)
         }
         delete("/api/v1/usuarios/{id}") {
             call.exigirRol(Rol.ADMIN)

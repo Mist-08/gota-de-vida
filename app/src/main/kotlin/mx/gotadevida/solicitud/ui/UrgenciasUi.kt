@@ -3,14 +3,17 @@ package mx.gotadevida.solicitud.ui
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -44,14 +47,17 @@ import mx.gotadevida.core.designsystem.Espacio
 import mx.gotadevida.core.designsystem.GotaTema
 import mx.gotadevida.core.designsystem.Radio
 import mx.gotadevida.core.designsystem.componentes.BannerAviso
+import mx.gotadevida.core.designsystem.componentes.BarraRoja
 import mx.gotadevida.core.designsystem.componentes.BarraSuperior
 import mx.gotadevida.core.designsystem.componentes.BarraUnidades
 import mx.gotadevida.core.designsystem.componentes.BotonPrincipal
 import mx.gotadevida.core.designsystem.componentes.BotonSecundario
 import mx.gotadevida.core.designsystem.componentes.ChipTipoSangre
+import mx.gotadevida.core.designsystem.componentes.ColoresEncabezado
 import mx.gotadevida.core.designsystem.componentes.EstadoVacio
 import mx.gotadevida.core.designsystem.componentes.Icono
 import mx.gotadevida.core.designsystem.componentes.MensajeError
+import mx.gotadevida.core.designsystem.componentes.PantallaConEncabezado
 import mx.gotadevida.core.designsystem.componentes.TarjetaUrgencia
 import mx.gotadevida.core.designsystem.componentes.texto
 import mx.gotadevida.core.designsystem.componentes.textoDistancia
@@ -120,62 +126,54 @@ fun DetalleUrgenciaScreen(
             delay(10_000)
         }
     }
-    Scaffold(containerColor = colores.surface) { relleno ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-            verticalArrangement = Arrangement.spacedBy(Espacio.x4)
-        ) {
-            BarraSuperior(alRegresar = alRegresar, titulo = stringResource(R.string.urgencia_titulo))
-            val u = estado.urgencia
-            if (u == null) {
-                CircularProgressIndicator(color = colores.sangre)
-                return@Column
-            }
-            if (estado.pendiente) {
-                BannerAviso(
-                    stringResource(R.string.urgencia_pendiente_texto),
-                    R.drawable.ic_nube_tachada
-                )
-            }
-            MapaHospital(u.latitud, u.longitud, u.hospitalNombre)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Espacio.x3)
-            ) {
-                val cd = stringResource(R.string.cd_tipo_sangre, u.etiquetaTipoSangre)
-                ChipTipoSangre(u.etiquetaTipoSangre, Modifier.semantics { contentDescription = cd }, destacado = true)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        u.hospitalNombre,
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics {
-                            heading()
-                        }
-                    )
-                    Text(u.hospitalDireccion, style = MaterialTheme.typography.bodyMedium, color = colores.inkMuted)
-                }
-            }
-            textoDistancia(u.distanciaKm)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-            BarraUnidades(u.unidadesComprometidas, u.unidades)
-            u.nota?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            estado.fallo?.let { MensajeError(it.texto()) }
-            Acciones(u, estado.pendiente, estado.enviando, estado.acepto, viewModel::responder, {
-                alAgendar(u.hospitalId, u.hospitalNombre, u.id)
-            }) {
-                val uri = "geo:0,0?q=${u.latitud},${u.longitud}(${Uri.encode(u.hospitalNombre)})".toUri()
-                runCatching { contexto.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-            }
-            Text(
-                stringResource(R.string.aviso_medico),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colores.inkMuted
-            )
-            Spacer(Modifier.height(Espacio.x4))
+    PantallaConEncabezado(
+        titulo = stringResource(R.string.urgencia_titulo),
+        alRegresar = alRegresar
+    ) {
+        val u = estado.urgencia
+        if (u == null) {
+            CircularProgressIndicator(color = colores.sangre)
+            return@PantallaConEncabezado
         }
+        if (estado.pendiente) {
+            BannerAviso(
+                stringResource(R.string.urgencia_pendiente_texto),
+                R.drawable.ic_nube_tachada
+            )
+        }
+        MapaHospital(u.latitud, u.longitud, u.hospitalNombre)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.x3)
+        ) {
+            val cd = stringResource(R.string.cd_tipo_sangre, u.etiquetaTipoSangre)
+            ChipTipoSangre(u.etiquetaTipoSangre, Modifier.semantics { contentDescription = cd }, destacado = true)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    u.hospitalNombre,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics {
+                        heading()
+                    }
+                )
+                Text(u.hospitalDireccion, style = MaterialTheme.typography.bodyMedium, color = colores.inkMuted)
+            }
+        }
+        textoDistancia(u.distanciaKm)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+        BarraUnidades(u.unidadesComprometidas, u.unidades)
+        u.nota?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        estado.fallo?.let { MensajeError(it.texto()) }
+        Acciones(u, estado.pendiente, estado.enviando, estado.acepto, viewModel::responder, {
+            alAgendar(u.hospitalId, u.hospitalNombre, u.id)
+        }) {
+            val uri = "geo:0,0?q=${u.latitud},${u.longitud}(${Uri.encode(u.hospitalNombre)})".toUri()
+            runCatching { contexto.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        }
+        Text(
+            stringResource(R.string.aviso_medico),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colores.inkMuted
+        )
     }
 }
 

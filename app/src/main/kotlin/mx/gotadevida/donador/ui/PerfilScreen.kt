@@ -4,8 +4,10 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -56,11 +59,14 @@ import mx.gotadevida.R
 import mx.gotadevida.core.designsystem.Espacio
 import mx.gotadevida.core.designsystem.GotaTema
 import mx.gotadevida.core.designsystem.Radio
+import mx.gotadevida.core.designsystem.componentes.BarraRoja
 import mx.gotadevida.core.designsystem.componentes.BarraSuperior
 import mx.gotadevida.core.designsystem.componentes.BotonPrincipal
 import mx.gotadevida.core.designsystem.componentes.CampoTexto
+import mx.gotadevida.core.designsystem.componentes.ColoresEncabezado
 import mx.gotadevida.core.designsystem.componentes.Icono
 import mx.gotadevida.core.designsystem.componentes.MensajeError
+import mx.gotadevida.core.designsystem.componentes.PantallaConEncabezado
 import mx.gotadevida.core.designsystem.componentes.formatoFecha
 import mx.gotadevida.core.designsystem.componentes.texto
 import mx.gotadevida.donador.entity.SexoParaCriteriosMedicos
@@ -97,168 +103,156 @@ fun PerfilScreen(esRegistro: Boolean, alRegresar: () -> Unit, alGuardar: () -> U
         if (concedido) pedirUbicacion() else ubicacionNoDisponible = true
     }
 
-    Scaffold(containerColor = colores.surface) { relleno ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-            verticalArrangement = Arrangement.spacedBy(Espacio.x6)
-        ) {
-            BarraSuperior(alRegresar = alRegresar) {
-                if (esRegistro) {
-                    Text(
-                        stringResource(R.string.perfil_paso),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colores.inkMuted
-                    )
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.x2)) {
+    PantallaConEncabezado(
+        titulo = stringResource(if (esRegistro) R.string.perfil_titulo else R.string.perfil_titulo_editar),
+        alRegresar = alRegresar,
+        acciones = {
+            if (esRegistro) {
                 Text(
-                    stringResource(if (esRegistro) R.string.perfil_titulo else R.string.perfil_titulo_editar),
-                    style = MaterialTheme.typography.headlineLarge
-                )
-                Text(
-                    stringResource(R.string.perfil_subtitulo),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colores.inkMuted
+                    stringResource(R.string.perfil_paso),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ColoresEncabezado.tinta,
+                    modifier = Modifier.padding(end = Espacio.x2)
                 )
             }
-
-            // Tipo de sangre
-            Seccion(stringResource(R.string.perfil_tipo_sangre), estado.errores[CampoPerfil.TIPO_SANGRE]) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.x2),
-                    verticalArrangement = Arrangement.spacedBy(Espacio.x2)
-                ) {
-                    TipoSangre.entries.forEach { tipo ->
-                        Opcion(tipo.etiqueta, seleccionada = datos.tipoSangre == tipo, alPulsar = {
-                            viewModel.onTipoSangre(tipo)
-                        }, grande = true)
-                    }
-                    Opcion(
-                        stringResource(R.string.perfil_no_se_tipo),
-                        seleccionada = datos.noSeTipo,
-                        alPulsar = viewModel::onNoSeTipo
-                    )
-                }
-                if (datos.noSeTipo) Ayuda(stringResource(R.string.perfil_no_se_tipo_ayuda))
-            }
-
-            // Fecha de nacimiento y peso
-            Seccion(stringResource(R.string.perfil_nacimiento), estado.errores[CampoPerfil.NACIMIENTO]) {
-                SelectorFecha(datos.fechaNacimiento, alElegir = viewModel::onNacimiento)
-            }
-            CampoTexto(
-                valor = datos.peso,
-                alCambiar = viewModel::onPeso,
-                etiqueta = stringResource(R.string.perfil_peso),
-                error = estado.errores[CampoPerfil.PESO]?.texto(),
-                tipoTeclado = KeyboardType.Decimal,
-                accionTeclado = ImeAction.Done
+        },
+        enEncabezado = {
+            Text(
+                stringResource(R.string.perfil_subtitulo),
+                style = MaterialTheme.typography.bodyLarge,
+                color = ColoresEncabezado.tinta.copy(alpha = 0.85f)
             )
-
-            // Sexo para criterios médicos
-            Seccion(stringResource(R.string.perfil_sexo), estado.errores[CampoPerfil.SEXO]) {
-                val opciones = listOf(
-                    SexoParaCriteriosMedicos.FEMENINO to R.string.sexo_femenino,
-                    SexoParaCriteriosMedicos.MASCULINO to R.string.sexo_masculino
-                )
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    opciones.forEachIndexed { i, (sexo, texto) ->
-                        SegmentedButton(
-                            selected = datos.sexo == sexo,
-                            onClick = { viewModel.onSexo(sexo) },
-                            shape = SegmentedButtonDefaults.itemShape(i, opciones.size),
-                            colors = SegmentedButtonDefaults.colors(
-                                activeContainerColor = colores.sangreSoft,
-                                activeContentColor = colores.onSangreSoft,
-                                activeBorderColor = colores.outlineStrong,
-                                inactiveBorderColor = colores.outlineStrong
-                            )
-                        ) { Text(stringResource(texto)) }
-                    }
-                }
-                Ayuda(stringResource(R.string.perfil_sexo_ayuda))
-            }
-
-            // Zona
-            Seccion(stringResource(R.string.perfil_zona), estado.errores[CampoPerfil.UBICACION]) {
-                OutlinedButton(
-                    onClick = {
-                        if (UbicacionAproximada.tienePermiso(
-                                contexto
-                            )
-                        ) {
-                            pedirUbicacion()
-                        } else {
-                            permiso.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = Radio.md,
-                    border = BorderStroke(1.5.dp, if (estado.ubicacionPorGps) colores.vida else colores.outlineStrong)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Espacio.x2)
-                    ) {
-                        Icono(
-                            if (estado.ubicacionPorGps) R.drawable.ic_check_circulo else R.drawable.ic_ubicacion,
-                            null,
-                            color = if (estado.ubicacionPorGps) colores.vida else colores.sangre,
-                            tamano = 20.dp
-                        )
-                        Text(
-                            stringResource(
-                                if (estado.ubicacionPorGps) R.string.perfil_ubicacion_gps else R.string.perfil_usar_ubicacion
-                            ),
-                            color = colores.ink
-                        )
-                    }
-                }
-                if (ubicacionNoDisponible) Ayuda(stringResource(R.string.perfil_ubicacion_no_disponible))
-                Ayuda(stringResource(R.string.perfil_o_elige_municipio))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.x2),
-                    verticalArrangement = Arrangement.spacedBy(Espacio.x2)
-                ) {
-                    ZonasLaguna.lista.forEach { zona ->
-                        Opcion(zona.nombre, seleccionada = !estado.ubicacionPorGps && estado.zona == zona.nombre, alPulsar = {
-                            viewModel.onZona(zona)
-                        })
-                    }
-                }
-                Ayuda(stringResource(R.string.perfil_zona_ayuda))
-            }
-
-            // Donaciones previas
-            Seccion(stringResource(R.string.perfil_ha_donado), estado.errores[CampoPerfil.ULTIMA_DONACION]) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.x2)) {
-                    Opcion(stringResource(R.string.perfil_si), seleccionada = datos.haDonado == true, alPulsar = {
-                        viewModel.onHaDonado(true)
-                    })
-                    Opcion(stringResource(R.string.perfil_no), seleccionada = datos.haDonado == false, alPulsar = {
-                        viewModel.onHaDonado(false)
-                    })
-                }
-                if (datos.haDonado == true) {
-                    Text(stringResource(R.string.perfil_ultima_donacion), style = MaterialTheme.typography.labelLarge)
-                    SelectorFecha(datos.fechaUltimaDonacion, alElegir = viewModel::onUltimaDonacion)
-                }
-            }
-
-            estado.fallo?.let { MensajeError(it.texto()) }
-            BotonPrincipal(
-                stringResource(R.string.perfil_guardar),
-                alPulsar = viewModel::guardar,
-                cargando = estado.guardando
-            )
-            androidx.compose.foundation.layout.Spacer(Modifier.height(Espacio.x4))
         }
+    ) {
+        // Tipo de sangre
+        Seccion(stringResource(R.string.perfil_tipo_sangre), estado.errores[CampoPerfil.TIPO_SANGRE]) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Espacio.x2),
+                verticalArrangement = Arrangement.spacedBy(Espacio.x2)
+            ) {
+                TipoSangre.entries.forEach { tipo ->
+                    Opcion(tipo.etiqueta, seleccionada = datos.tipoSangre == tipo, alPulsar = {
+                        viewModel.onTipoSangre(tipo)
+                    }, grande = true)
+                }
+                Opcion(
+                    stringResource(R.string.perfil_no_se_tipo),
+                    seleccionada = datos.noSeTipo,
+                    alPulsar = viewModel::onNoSeTipo
+                )
+            }
+            if (datos.noSeTipo) Ayuda(stringResource(R.string.perfil_no_se_tipo_ayuda))
+        }
+
+        // Fecha de nacimiento y peso
+        Seccion(stringResource(R.string.perfil_nacimiento), estado.errores[CampoPerfil.NACIMIENTO]) {
+            SelectorFecha(datos.fechaNacimiento, alElegir = viewModel::onNacimiento)
+        }
+        CampoTexto(
+            valor = datos.peso,
+            alCambiar = viewModel::onPeso,
+            etiqueta = stringResource(R.string.perfil_peso),
+            error = estado.errores[CampoPerfil.PESO]?.texto(),
+            tipoTeclado = KeyboardType.Decimal,
+            accionTeclado = ImeAction.Done
+        )
+
+        // Sexo para criterios médicos
+        Seccion(stringResource(R.string.perfil_sexo), estado.errores[CampoPerfil.SEXO]) {
+            val opciones = listOf(
+                SexoParaCriteriosMedicos.FEMENINO to R.string.sexo_femenino,
+                SexoParaCriteriosMedicos.MASCULINO to R.string.sexo_masculino
+            )
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                opciones.forEachIndexed { i, (sexo, texto) ->
+                    SegmentedButton(
+                        selected = datos.sexo == sexo,
+                        onClick = { viewModel.onSexo(sexo) },
+                        shape = SegmentedButtonDefaults.itemShape(i, opciones.size),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = colores.sangreSoft,
+                            activeContentColor = colores.onSangreSoft,
+                            activeBorderColor = colores.outlineStrong,
+                            inactiveBorderColor = colores.outlineStrong
+                        )
+                    ) { Text(stringResource(texto)) }
+                }
+            }
+            Ayuda(stringResource(R.string.perfil_sexo_ayuda))
+        }
+
+        // Zona
+        Seccion(stringResource(R.string.perfil_zona), estado.errores[CampoPerfil.UBICACION]) {
+            OutlinedButton(
+                onClick = {
+                    if (UbicacionAproximada.tienePermiso(
+                            contexto
+                        )
+                    ) {
+                        pedirUbicacion()
+                    } else {
+                        permiso.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = Radio.md,
+                border = BorderStroke(1.5.dp, if (estado.ubicacionPorGps) colores.vida else colores.outlineStrong)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Espacio.x2)
+                ) {
+                    Icono(
+                        if (estado.ubicacionPorGps) R.drawable.ic_check_circulo else R.drawable.ic_ubicacion,
+                        null,
+                        color = if (estado.ubicacionPorGps) colores.vida else colores.sangre,
+                        tamano = 20.dp
+                    )
+                    Text(
+                        stringResource(
+                            if (estado.ubicacionPorGps) R.string.perfil_ubicacion_gps else R.string.perfil_usar_ubicacion
+                        ),
+                        color = colores.ink
+                    )
+                }
+            }
+            if (ubicacionNoDisponible) Ayuda(stringResource(R.string.perfil_ubicacion_no_disponible))
+            Ayuda(stringResource(R.string.perfil_o_elige_municipio))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Espacio.x2),
+                verticalArrangement = Arrangement.spacedBy(Espacio.x2)
+            ) {
+                ZonasLaguna.lista.forEach { zona ->
+                    Opcion(zona.nombre, seleccionada = !estado.ubicacionPorGps && estado.zona == zona.nombre, alPulsar = {
+                        viewModel.onZona(zona)
+                    })
+                }
+            }
+            Ayuda(stringResource(R.string.perfil_zona_ayuda))
+        }
+
+        // Donaciones previas
+        Seccion(stringResource(R.string.perfil_ha_donado), estado.errores[CampoPerfil.ULTIMA_DONACION]) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.x2)) {
+                Opcion(stringResource(R.string.perfil_si), seleccionada = datos.haDonado == true, alPulsar = {
+                    viewModel.onHaDonado(true)
+                })
+                Opcion(stringResource(R.string.perfil_no), seleccionada = datos.haDonado == false, alPulsar = {
+                    viewModel.onHaDonado(false)
+                })
+            }
+            if (datos.haDonado == true) {
+                Text(stringResource(R.string.perfil_ultima_donacion), style = MaterialTheme.typography.labelLarge)
+                SelectorFecha(datos.fechaUltimaDonacion, alElegir = viewModel::onUltimaDonacion)
+            }
+        }
+
+        estado.fallo?.let { MensajeError(it.texto()) }
+        BotonPrincipal(
+            stringResource(R.string.perfil_guardar),
+            alPulsar = viewModel::guardar,
+            cargando = estado.guardando
+        )
     }
 }
 
