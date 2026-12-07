@@ -10,13 +10,16 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -51,12 +55,15 @@ import mx.gotadevida.R
 import mx.gotadevida.core.designsystem.Espacio
 import mx.gotadevida.core.designsystem.GotaTema
 import mx.gotadevida.core.designsystem.Radio
+import mx.gotadevida.core.designsystem.componentes.BarraRoja
 import mx.gotadevida.core.designsystem.componentes.BarraSuperior
 import mx.gotadevida.core.designsystem.componentes.BotonPrincipal
 import mx.gotadevida.core.designsystem.componentes.BotonSecundario
 import mx.gotadevida.core.designsystem.componentes.CampoTexto
+import mx.gotadevida.core.designsystem.componentes.ColoresEncabezado
 import mx.gotadevida.core.designsystem.componentes.EstadoVacio
 import mx.gotadevida.core.designsystem.componentes.MensajeError
+import mx.gotadevida.core.designsystem.componentes.PantallaConEncabezado
 import mx.gotadevida.core.designsystem.componentes.texto
 import mx.gotadevida.hospital.viewmodel.EscanearViewModel
 
@@ -74,58 +81,50 @@ fun EscanearQrScreen(alRegresar: () -> Unit, viewModel: EscanearViewModel = hilt
     val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { conPermiso = it }
     LaunchedEffect(Unit) { if (!conPermiso) pedir.launch(Manifest.permission.CAMERA) }
 
-    Scaffold(containerColor = colores.surface) { relleno ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-            verticalArrangement = Arrangement.spacedBy(Espacio.x4)
-        ) {
-            BarraSuperior(alRegresar = alRegresar, titulo = stringResource(R.string.escanear_titulo))
-            val confirmada = estado.confirmada
-            if (confirmada != null) {
-                EstadoVacio(
-                    stringResource(R.string.escanear_confirmada, confirmada.donadorNombre.orEmpty()),
-                    R.drawable.ic_check_circulo
-                )
-                BotonPrincipal(stringResource(R.string.escanear_otra), alPulsar = viewModel::otra)
-                BotonSecundario(stringResource(R.string.accion_regresar), alPulsar = alRegresar)
-                return@Column
-            }
-            Text(stringResource(R.string.escanear_instrucciones), style = MaterialTheme.typography.bodyLarge)
-            if (conPermiso) {
-                val descripcion = stringResource(R.string.cd_camara)
-                Box(
-                    Modifier.fillMaxWidth().height(300.dp).clip(Radio.lg).semantics {
-                        contentDescription = descripcion
-                    }
-                ) {
-                    VistaCamara(alLeer = viewModel::alLeer)
-                }
-            } else {
-                EstadoVacio(stringResource(R.string.escanear_sin_permiso), R.drawable.ic_info)
-            }
-            estado.fallo?.let { MensajeError(it.texto()) }
-            Text(
-                stringResource(R.string.escanear_o_escribe),
-                style = MaterialTheme.typography.labelLarge,
-                color = colores.inkMuted
+    PantallaConEncabezado(
+        titulo = stringResource(R.string.escanear_titulo),
+        alRegresar = alRegresar
+    ) {
+        val confirmada = estado.confirmada
+        if (confirmada != null) {
+            EstadoVacio(
+                stringResource(R.string.escanear_confirmada, confirmada.donadorNombre.orEmpty()),
+                R.drawable.ic_check_circulo
             )
-            CampoTexto(
-                valor = estado.codigoManual,
-                alCambiar = viewModel::onCodigo,
-                etiqueta = stringResource(R.string.escanear_codigo)
-            )
-            BotonPrincipal(
-                stringResource(R.string.escanear_confirmar),
-                alPulsar = viewModel::confirmarManual,
-                habilitado = estado.codigoManual.isNotBlank(),
-                cargando = estado.enviando
-            )
+            BotonPrincipal(stringResource(R.string.escanear_otra), alPulsar = viewModel::otra)
+            BotonSecundario(stringResource(R.string.accion_regresar), alPulsar = alRegresar)
+            return@PantallaConEncabezado
         }
+        Text(stringResource(R.string.escanear_instrucciones), style = MaterialTheme.typography.bodyLarge)
+        if (conPermiso) {
+            val descripcion = stringResource(R.string.cd_camara)
+            Box(
+                Modifier.fillMaxWidth().height(300.dp).clip(Radio.lg).semantics {
+                    contentDescription = descripcion
+                }
+            ) {
+                VistaCamara(alLeer = viewModel::alLeer)
+            }
+        } else {
+            EstadoVacio(stringResource(R.string.escanear_sin_permiso), R.drawable.ic_info)
+        }
+        estado.fallo?.let { MensajeError(it.texto()) }
+        Text(
+            stringResource(R.string.escanear_o_escribe),
+            style = MaterialTheme.typography.labelLarge,
+            color = colores.inkMuted
+        )
+        CampoTexto(
+            valor = estado.codigoManual,
+            alCambiar = viewModel::onCodigo,
+            etiqueta = stringResource(R.string.escanear_codigo)
+        )
+        BotonPrincipal(
+            stringResource(R.string.escanear_confirmar),
+            alPulsar = viewModel::confirmarManual,
+            habilitado = estado.codigoManual.isNotBlank(),
+            cargando = estado.enviando
+        )
     }
 }
 

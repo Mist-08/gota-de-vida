@@ -68,6 +68,13 @@ private class AdministracionFalsa : AdministracionRepository {
         return Resultado.Exito(Unit)
     }
 
+    val contrasenas = mutableMapOf<String, String>()
+
+    override suspend fun restablecerContrasena(id: String, password: String): Resultado<Unit> {
+        contrasenas[id] = password
+        return Resultado.Exito(Unit)
+    }
+
     override suspend fun reglas() = Resultado.Exito(reglas)
 
     override suspend fun guardarReglas(reglas: ReglasAdmin): Resultado<ReglasAdmin> {
@@ -169,5 +176,20 @@ class AdministracionViewModelsTest {
         assertEquals(listOf("d1"), repo.borradas)
         assertTrue(vm.estado.value.donadores.isEmpty())
         assertNull(vm.estado.value.fallo)
+    }
+
+    @Test
+    fun `el admin le pone contrasena nueva a un donador y a una cuenta de hospital`() = runTest {
+        val repo = AdministracionFalsa()
+        val donadores = DonadoresAdminViewModel(repo)
+        donadores.actualizar()
+        donadores.restablecerContrasena("d1", "nueva-segura-1")
+        assertEquals("nueva-segura-1", repo.contrasenas["d1"])
+        assertEquals("Ana", donadores.estado.value.contrasenaCambiadaDe)
+
+        val hospital = EditarHospitalViewModel(repo, SavedStateHandle(mapOf("id" to "h1")))
+        hospital.restablecerContrasena("c1", "otra-segura-1")
+        assertEquals("otra-segura-1", repo.contrasenas["c1"])
+        assertEquals("Banco HG", hospital.estado.value.contrasenaCambiadaDe)
     }
 }

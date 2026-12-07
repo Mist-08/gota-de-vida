@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import mx.gotadevida.autenticacion.entity.LoginSolicitud
+import mx.gotadevida.autenticacion.entity.NuevaContrasenaSolicitud
 import mx.gotadevida.autenticacion.entity.UsuarioHospitalSolicitud
 import mx.gotadevida.autenticacion.entity.UsuarioPublico
 import mx.gotadevida.core.dominio.TipoSangre
@@ -103,5 +104,37 @@ class AdministracionRoutesTest {
         assertEquals(HttpStatusCode.Forbidden, cliente.get("/api/v1/usuarios") { conToken(donador) }.status)
         assertEquals(HttpStatusCode.Forbidden, cliente.delete("/api/v1/hospitales/x") { conToken(donador) }.status)
         assertEquals(HttpStatusCode.Forbidden, cliente.delete("/api/v1/usuarios/x") { conToken(donador) }.status)
+    }
+
+    @Test
+    fun `el admin le pone contrasena nueva a una cuenta`() = probarApi { cliente, _ ->
+        val donador = cliente.registrar("mariana@correo.mx")
+        val admin = cliente.iniciarComoAdmin()
+
+        val corta = cliente.put("/api/v1/usuarios/${donador.usuario.id}/password") {
+            conToken(admin)
+            contentType(ContentType.Application.Json)
+            setBody(NuevaContrasenaSolicitud("corta"))
+        }
+        assertEquals(HttpStatusCode.BadRequest, corta.status)
+
+        val cambio = cliente.put("/api/v1/usuarios/${donador.usuario.id}/password") {
+            conToken(admin)
+            contentType(ContentType.Application.Json)
+            setBody(NuevaContrasenaSolicitud("nueva-contrasena-1"))
+        }
+        assertEquals(HttpStatusCode.NoContent, cambio.status)
+        val login = cliente.post("/api/v1/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody(LoginSolicitud("mariana@correo.mx", "nueva-contrasena-1"))
+        }
+        assertEquals(HttpStatusCode.OK, login.status)
+
+        val ajeno = cliente.put("/api/v1/usuarios/${donador.usuario.id}/password") {
+            conToken(donador.tokens.tokenAcceso)
+            contentType(ContentType.Application.Json)
+            setBody(NuevaContrasenaSolicitud("otra-contrasena-1"))
+        }
+        assertEquals(HttpStatusCode.Forbidden, ajeno.status)
     }
 }

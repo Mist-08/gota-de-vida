@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import mx.gotadevida.ajustes.service.TemaApp
 import mx.gotadevida.core.sync.ColaDeSalidaRoom
 import mx.gotadevida.notificaciones.service.AvisosPush
 
@@ -22,6 +23,7 @@ class GotaDeVidaApp :
 
     override fun onCreate() {
         super.onCreate()
+        TemaApp.aplicarGuardado(this)
         AvisosPush.inicializar(this)
         // Si quedó algo pendiente de una sesión anterior, se intenta mandar.
         ColaDeSalidaRoom.programarEnvio(this)

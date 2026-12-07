@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +47,7 @@ import mx.gotadevida.R
 import mx.gotadevida.core.designsystem.Espacio
 import mx.gotadevida.core.designsystem.GotaTema
 import mx.gotadevida.core.designsystem.Radio
+import mx.gotadevida.core.designsystem.componentes.BarraRoja
 import mx.gotadevida.core.designsystem.componentes.BarraSuperior
 import mx.gotadevida.core.designsystem.componentes.BarraUnidades
 import mx.gotadevida.core.designsystem.componentes.BotonPrincipal
@@ -52,9 +55,11 @@ import mx.gotadevida.core.designsystem.componentes.BotonSecundario
 import mx.gotadevida.core.designsystem.componentes.BotonTexto
 import mx.gotadevida.core.designsystem.componentes.CampoTexto
 import mx.gotadevida.core.designsystem.componentes.ChipTipoSangre
+import mx.gotadevida.core.designsystem.componentes.ColoresEncabezado
 import mx.gotadevida.core.designsystem.componentes.EstadoVacio
 import mx.gotadevida.core.designsystem.componentes.Icono
 import mx.gotadevida.core.designsystem.componentes.MensajeError
+import mx.gotadevida.core.designsystem.componentes.PantallaConEncabezado
 import mx.gotadevida.core.designsystem.componentes.TarjetaUrgencia
 import mx.gotadevida.core.designsystem.componentes.texto
 import mx.gotadevida.core.designsystem.componentes.textoDistancia
@@ -92,100 +97,85 @@ fun PanelHospitalScreen(
             delay(15_000)
         }
     }
-    Scaffold(containerColor = GotaTema.colores.surface) { relleno ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-            verticalArrangement = Arrangement.spacedBy(Espacio.x4)
-        ) {
-            BarraSuperior {
-                IconButton(onClick = alAjustes) {
-                    Icono(R.drawable.ic_ajustes, stringResource(R.string.accion_ajustes))
-                }
+    PantallaConEncabezado(
+        titulo = stringResource(if (esAdmin) R.string.admin_panel_titulo else R.string.panel_titulo),
+        acciones = {
+            IconButton(onClick = alAjustes) {
+                Icono(R.drawable.ic_ajustes, stringResource(R.string.accion_ajustes), color = ColoresEncabezado.tinta)
             }
+        }
+    ) {
+        if (esAdmin) {
+            // El ADMIN no tiene hospital propio: no publica urgencias ni escanea citas.
+            BotonPrincipal(stringResource(R.string.admin_abrir), alPulsar = alAdministrar)
+        } else {
+            BotonPrincipal(stringResource(R.string.panel_nueva_urgencia), alPulsar = alNuevaUrgencia)
+            BotonSecundario(stringResource(R.string.panel_escanear), alPulsar = alEscanear)
+        }
+        estado.estadisticas?.let { e ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.x2)) {
+                Dato(e.urgenciasActivas.toString(), stringResource(R.string.panel_activas), Modifier.weight(1f))
+                Dato(
+                    e.donacionesConfirmadas.toString(),
+                    stringResource(R.string.panel_donaciones),
+                    Modifier.weight(1f)
+                )
+                Dato(
+                    e.minutosPromedioParaCubrir?.let {
+                        "$it"
+                    } ?: "—",
+                    stringResource(R.string.panel_minutos),
+                    Modifier.weight(1f)
+                )
+            }
+            if (e.tiposMasSolicitados.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        R.string.panel_mas_solicitados,
+                        e.tiposMasSolicitados.joinToString {
+                            it.etiquetaTipoSangre
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = GotaTema.colores.inkMuted
+                )
+            }
+        }
+        if (estado.citasHoy.isNotEmpty()) {
             Text(
-                stringResource(if (esAdmin) R.string.admin_panel_titulo else R.string.panel_titulo),
-                style = MaterialTheme.typography.headlineLarge,
+                stringResource(R.string.panel_citas_hoy),
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics {
                     heading()
                 }
             )
-            if (esAdmin) {
-                // El ADMIN no tiene hospital propio: no publica urgencias ni escanea citas.
-                BotonPrincipal(stringResource(R.string.admin_abrir), alPulsar = alAdministrar)
-            } else {
-                BotonPrincipal(stringResource(R.string.panel_nueva_urgencia), alPulsar = alNuevaUrgencia)
-                BotonSecundario(stringResource(R.string.panel_escanear), alPulsar = alEscanear)
-            }
-            estado.estadisticas?.let { e ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.x2)) {
-                    Dato(e.urgenciasActivas.toString(), stringResource(R.string.panel_activas), Modifier.weight(1f))
-                    Dato(
-                        e.donacionesConfirmadas.toString(),
-                        stringResource(R.string.panel_donaciones),
-                        Modifier.weight(1f)
-                    )
-                    Dato(
-                        e.minutosPromedioParaCubrir?.let {
-                            "$it"
-                        } ?: "—",
-                        stringResource(R.string.panel_minutos),
-                        Modifier.weight(1f)
-                    )
-                }
-                if (e.tiposMasSolicitados.isNotEmpty()) {
-                    Text(
-                        stringResource(
-                            R.string.panel_mas_solicitados,
-                            e.tiposMasSolicitados.joinToString {
-                                it.etiquetaTipoSangre
-                            }
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = GotaTema.colores.inkMuted
-                    )
-                }
-            }
-            if (estado.citasHoy.isNotEmpty()) {
+            estado.citasHoy.forEach { c ->
                 Text(
-                    stringResource(R.string.panel_citas_hoy),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics {
-                        heading()
-                    }
+                    "${c.fechaHora.takeLast(5)} · ${c.donadorNombre.orEmpty()}",
+                    style = MaterialTheme.typography.bodyLarge
                 )
-                estado.citasHoy.forEach { c ->
-                    Text(
-                        "${c.fechaHora.takeLast(5)} · ${c.donadorNombre.orEmpty()}",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
             }
-            estado.fallo?.let { MensajeError(it.texto()) }
-            when {
-                estado.cargando -> CircularProgressIndicator(color = GotaTema.colores.sangre)
+        }
+        estado.fallo?.let { MensajeError(it.texto()) }
+        when {
+            estado.cargando -> CircularProgressIndicator(color = GotaTema.colores.sangre)
 
-                estado.urgencias.isEmpty() -> EstadoVacio(stringResource(R.string.panel_vacio), R.drawable.ic_campana)
+            estado.urgencias.isEmpty() -> EstadoVacio(stringResource(R.string.panel_vacio), R.drawable.ic_campana)
 
-                else -> estado.urgencias.forEach { u ->
-                    TarjetaUrgencia(
-                        etiquetaTipoSangre = u.etiquetaTipoSangre,
-                        titulo = u.estado.texto(),
-                        detalle = pluralStringResource(
-                            R.plurals.panel_avisados,
-                            u.donadoresNotificados ?: 0,
-                            u.donadoresNotificados ?: 0
-                        ),
-                        cubiertas = u.unidadesComprometidas,
-                        total = u.unidades,
-                        alPulsar = { alAbrir(u.id) }
-                    )
-                }
+            else -> estado.urgencias.forEach { u ->
+                TarjetaUrgencia(
+                    etiquetaTipoSangre = u.etiquetaTipoSangre,
+                    titulo = u.estado.texto(),
+                    detalle = pluralStringResource(
+                        R.plurals.panel_avisados,
+                        u.donadoresNotificados ?: 0,
+                        u.donadoresNotificados ?: 0
+                    ),
+                    cubiertas = u.unidadesComprometidas,
+                    total = u.unidades,
+                    alPulsar = { alAbrir(u.id) }
+                )
             }
-            Spacer(Modifier.height(Espacio.x4))
         }
     }
 }
@@ -205,94 +195,79 @@ fun CrearUrgenciaScreen(alRegresar: () -> Unit, alPublicar: (String) -> Unit, vi
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val colores = GotaTema.colores
     LaunchedEffect(estado.creadaId) { estado.creadaId?.let(alPublicar) }
-    Scaffold(containerColor = colores.surface) { relleno ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-            verticalArrangement = Arrangement.spacedBy(Espacio.x6)
-        ) {
-            BarraSuperior(alRegresar = alRegresar)
-            Text(
-                stringResource(R.string.crear_titulo),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics {
-                    heading()
-                }
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.crear_tipo_paciente), style = MaterialTheme.typography.labelLarge)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.x2),
-                    verticalArrangement = Arrangement.spacedBy(Espacio.x2)
-                ) {
-                    TipoSangrePaciente.entries.forEach { tipo ->
-                        FilterChip(
-                            selected = estado.tipo == tipo,
-                            onClick = { viewModel.onTipo(tipo) },
-                            label = { Text(tipo.etiqueta, style = MaterialTheme.typography.titleMedium) },
-                            modifier = Modifier.height(48.dp),
-                            shape = Radio.completo,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = colores.sangre,
-                                selectedLabelColor = colores.onSangre
-                            )
+    PantallaConEncabezado(
+        titulo = stringResource(R.string.crear_titulo),
+        alRegresar = alRegresar
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.crear_tipo_paciente), style = MaterialTheme.typography.labelLarge)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Espacio.x2),
+                verticalArrangement = Arrangement.spacedBy(Espacio.x2)
+            ) {
+                TipoSangrePaciente.entries.forEach { tipo ->
+                    FilterChip(
+                        selected = estado.tipo == tipo,
+                        onClick = { viewModel.onTipo(tipo) },
+                        label = { Text(tipo.etiqueta, style = MaterialTheme.typography.titleMedium) },
+                        modifier = Modifier.height(48.dp),
+                        shape = Radio.completo,
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colores.sangre,
+                            selectedLabelColor = colores.onSangre
                         )
-                    }
-                }
-                if (estado.faltaTipo) {
-                    Text(
-                        stringResource(R.string.error_elige_opcion),
-                        color = colores.error,
-                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.crear_unidades), style = MaterialTheme.typography.labelLarge)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.x4)
+            if (estado.faltaTipo) {
+                Text(
+                    stringResource(R.string.error_elige_opcion),
+                    color = colores.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.crear_unidades), style = MaterialTheme.typography.labelLarge)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Espacio.x4)
+            ) {
+                OutlinedIconButton(
+                    onClick = { viewModel.onUnidades(estado.unidades - 1) },
+                    enabled =
+                        estado.unidades > 1
                 ) {
-                    OutlinedIconButton(
-                        onClick = { viewModel.onUnidades(estado.unidades - 1) },
-                        enabled =
-                            estado.unidades > 1
-                    ) {
-                        Text("−", style = MaterialTheme.typography.titleLarge)
-                    }
-                    Text(estado.unidades.toString(), style = MaterialTheme.typography.displaySmall)
-                    OutlinedIconButton(
-                        onClick = { viewModel.onUnidades(estado.unidades + 1) },
-                        enabled =
-                            estado.unidades < CrearUrgenciaViewModel.MAXIMO_UNIDADES
-                    ) {
-                        Text("+", style = MaterialTheme.typography.titleLarge)
-                    }
+                    Text("−", style = MaterialTheme.typography.titleLarge)
+                }
+                Text(estado.unidades.toString(), style = MaterialTheme.typography.displaySmall)
+                OutlinedIconButton(
+                    onClick = { viewModel.onUnidades(estado.unidades + 1) },
+                    enabled =
+                        estado.unidades < CrearUrgenciaViewModel.MAXIMO_UNIDADES
+                ) {
+                    Text("+", style = MaterialTheme.typography.titleLarge)
                 }
             }
-            CampoTexto(
-                valor = estado.nota,
-                alCambiar = viewModel::onNota,
-                etiqueta = stringResource(R.string.crear_nota),
-                ayuda = stringResource(R.string.crear_nota_ayuda),
-                tipoTeclado = KeyboardType.Text
-            )
-            estado.fallo?.let { MensajeError(it.texto()) }
-            BotonPrincipal(
-                stringResource(R.string.crear_publicar),
-                alPulsar = viewModel::publicar,
-                cargando = estado.enviando
-            )
-            Text(
-                stringResource(R.string.crear_ayuda_oleadas),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colores.inkMuted
-            )
         }
+        CampoTexto(
+            valor = estado.nota,
+            alCambiar = viewModel::onNota,
+            etiqueta = stringResource(R.string.crear_nota),
+            ayuda = stringResource(R.string.crear_nota_ayuda),
+            tipoTeclado = KeyboardType.Text
+        )
+        estado.fallo?.let { MensajeError(it.texto()) }
+        BotonPrincipal(
+            stringResource(R.string.crear_publicar),
+            alPulsar = viewModel::publicar,
+            cargando = estado.enviando
+        )
+        Text(
+            stringResource(R.string.crear_ayuda_oleadas),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colores.inkMuted
+        )
     }
 }
 
@@ -307,83 +282,75 @@ fun DetalleUrgenciaHospitalScreen(alRegresar: () -> Unit, viewModel: DetalleUrge
             delay(5_000)
         }
     }
-    Scaffold(containerColor = colores.surface) { relleno ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Espacio.x6, vertical = Espacio.x2),
-            verticalArrangement = Arrangement.spacedBy(Espacio.x4)
+    PantallaConEncabezado(
+        titulo = stringResource(R.string.urgencia_titulo),
+        alRegresar = alRegresar
+    ) {
+        estado.fallo?.let { MensajeError(it.texto()) }
+        val u = estado.urgencia ?: run {
+            CircularProgressIndicator(color = colores.sangre)
+            return@PantallaConEncabezado
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.x3)
         ) {
-            BarraSuperior(alRegresar = alRegresar, titulo = stringResource(R.string.urgencia_titulo))
-            estado.fallo?.let { MensajeError(it.texto()) }
-            val u = estado.urgencia ?: run {
-                CircularProgressIndicator(color = colores.sangre)
-                return@Column
+            ChipTipoSangre(u.etiquetaTipoSangre, destacado = true)
+            Text(u.estado.texto(), style = MaterialTheme.typography.headlineSmall)
+        }
+        BarraUnidades(u.unidadesComprometidas, u.unidades)
+        if (u.estado == EstadoUrgenciaHospital.ACTIVA) {
+            Text(
+                pluralStringResource(
+                    R.plurals.panel_oleada,
+                    u.donadoresNotificados ?: 0,
+                    u.oleada ?: 0,
+                    u.donadoresNotificados ?: 0
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colores.inkMuted
+            )
+        }
+        u.nota?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        Text(
+            stringResource(R.string.panel_aceptaron),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics {
+                heading()
             }
+        )
+        if (u.aceptaciones.isEmpty()) EstadoVacio(stringResource(R.string.panel_nadie_acepto), R.drawable.ic_reloj)
+        u.aceptaciones.forEach { d ->
             Row(
+                Modifier.fillMaxWidth().background(colores.surfaceRaised, Radio.md).padding(Espacio.x3),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Espacio.x3)
             ) {
-                ChipTipoSangre(u.etiquetaTipoSangre, destacado = true)
-                Text(u.estado.texto(), style = MaterialTheme.typography.headlineSmall)
-            }
-            BarraUnidades(u.unidadesComprometidas, u.unidades)
-            if (u.estado == EstadoUrgenciaHospital.ACTIVA) {
-                Text(
-                    pluralStringResource(
-                        R.plurals.panel_oleada,
-                        u.donadoresNotificados ?: 0,
-                        u.oleada ?: 0,
-                        u.donadoresNotificados ?: 0
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colores.inkMuted
-                )
-            }
-            u.nota?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            Text(
-                stringResource(R.string.panel_aceptaron),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics {
-                    heading()
+                Icono(R.drawable.ic_persona, null, color = colores.vida)
+                Column(Modifier.weight(1f)) {
+                    Text(d.nombre, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        listOfNotNull(textoDistancia(d.distanciaKm), d.telefono).joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colores.inkMuted
+                    )
                 }
-            )
-            if (u.aceptaciones.isEmpty()) EstadoVacio(stringResource(R.string.panel_nadie_acepto), R.drawable.ic_reloj)
-            u.aceptaciones.forEach { d ->
-                Row(
-                    Modifier.fillMaxWidth().background(colores.surfaceRaised, Radio.md).padding(Espacio.x3),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.x3)
-                ) {
-                    Icono(R.drawable.ic_persona, null, color = colores.vida)
-                    Column(Modifier.weight(1f)) {
-                        Text(d.nombre, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            listOfNotNull(textoDistancia(d.distanciaKm), d.telefono).joinToString(" · "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colores.inkMuted
-                        )
-                    }
-                    d.telefono?.let { tel ->
-                        TextButton(onClick = {
-                            runCatching { contexto.startActivity(Intent(Intent.ACTION_DIAL, "tel:$tel".toUri())) }
-                        }) {
-                            Text(stringResource(R.string.panel_llamar))
-                        }
+                d.telefono?.let { tel ->
+                    TextButton(onClick = {
+                        runCatching { contexto.startActivity(Intent(Intent.ACTION_DIAL, "tel:$tel".toUri())) }
+                    }) {
+                        Text(stringResource(R.string.panel_llamar))
                     }
                 }
             }
-            if (u.estado == EstadoUrgenciaHospital.ACTIVA || u.estado == EstadoUrgenciaHospital.CUBIERTA) {
-                BotonTexto(stringResource(R.string.panel_cerrar), alPulsar = {
-                    viewModel.terminar(EstadoUrgenciaHospital.CERRADA)
-                })
-                BotonTexto(stringResource(R.string.panel_cancelar), alPulsar = {
-                    viewModel.terminar(EstadoUrgenciaHospital.CANCELADA)
-                }, peligroso = true)
-            }
-            Spacer(Modifier.size(Espacio.x4))
+        }
+        if (u.estado == EstadoUrgenciaHospital.ACTIVA || u.estado == EstadoUrgenciaHospital.CUBIERTA) {
+            BotonTexto(stringResource(R.string.panel_cerrar), alPulsar = {
+                viewModel.terminar(EstadoUrgenciaHospital.CERRADA)
+            })
+            BotonTexto(stringResource(R.string.panel_cancelar), alPulsar = {
+                viewModel.terminar(EstadoUrgenciaHospital.CANCELADA)
+            }, peligroso = true)
         }
     }
 }

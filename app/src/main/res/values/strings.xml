@@ -307,7 +307,18 @@
     <string name="admin_regla_requisitos">Requisitos que ve el donador</string>
     <string name="admin_regla_requisitos_ayuda">Uno por renglón.</string>
     <string name="admin_sin_donadores">Todavía no hay donadores.</string>
-    <string name="admin_total_donadores">%1$d donadores registrados</string>
     <string name="admin_eliminar_donador">Eliminar donador</string>
     <string name="admin_eliminar_donador_texto">Se borra su cuenta, su perfil y sus citas pendientes. No se puede deshacer.</string>
+    <string name="admin_contrasena">Contraseña</string>
+    <string name="admin_nueva_contrasena">Nueva contraseña</string>
+    <string name="admin_nueva_contrasena_texto">Escribe la contraseña nueva de %1$s y compártela con esa persona.</string>
+    <string name="admin_contrasena_cambiada">Listo: %1$s ya tiene contraseña nueva.</string>
+    <string name="ajustes_apariencia">Apariencia</string>
+    <string name="tema_sistema">Igual que el teléfono</string>
+    <string name="tema_claro">Claro</string>
+    <string name="tema_oscuro">Oscuro</string>
+    <plurals name="admin_total_donadores">
+        <item quantity="one">%d donador registrado</item>
+        <item quantity="other">%d donadores registrados</item>
+    </plurals>
 </resources>

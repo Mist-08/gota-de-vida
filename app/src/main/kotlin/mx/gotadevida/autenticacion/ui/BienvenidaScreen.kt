@@ -74,7 +74,6 @@ fun BienvenidaScreen(alCrearCuenta: () -> Unit, alIniciarSesion: () -> Unit) {
     // En modo oscuro el rojo pleno deslumbra: se usa el rojo profundo del tema.
     val fondo = if (colores.esOscuro) colores.sangreSoft else colores.sangre
     val tinta = if (colores.esOscuro) colores.onSangreSoft else colores.onSangre
-    IconosClarosEnBarraDeEstado()
 
     Column(
         Modifier
@@ -221,19 +220,5 @@ private fun Punto(@DrawableRes icono: Int, @StringRes titulo: Int, @StringRes te
             Text(stringResource(titulo), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(texto), style = MaterialTheme.typography.bodyMedium, color = colores.inkMuted)
         }
-    }
-}
-
-/** Sobre el bloque rojo, los íconos de la barra de estado van en blanco; al salir se restauran. */
-@Composable
-private fun IconosClarosEnBarraDeEstado() {
-    val vista = LocalView.current
-    if (vista.isInEditMode) return
-    DisposableEffect(vista) {
-        val ventana = (vista.context as? Activity)?.window ?: return@DisposableEffect onDispose {}
-        val controlador = WindowCompat.getInsetsController(ventana, vista)
-        val antes = controlador.isAppearanceLightStatusBars
-        controlador.isAppearanceLightStatusBars = false
-        onDispose { controlador.isAppearanceLightStatusBars = antes }
     }
 }

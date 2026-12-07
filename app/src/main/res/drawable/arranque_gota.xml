@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla de carga: la misma gota del ícono, en el área de 240 dp que pide Android 12+. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.62"
+        android:scaleY="0.62">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M54,26C54,26 73,46 73,59A19,19 0,0 1,35 59C35,46 54,26 54,26Z" />
+        <path
+            android:pathData="M44.5,58.5A10,10 0,0 0,52 68"
+            android:strokeWidth="3.6"
+            android:strokeColor="#FFB4161F"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

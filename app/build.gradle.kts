@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.roborazzi)
 }
 
 /** Valores de local.properties (no se sube al repositorio). */
@@ -26,8 +27,8 @@ android {
         applicationId = "mx.gotadevida"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // En el emulador, localhost de la computadora es 10.0.2.2.
@@ -51,6 +52,17 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Llave de la versión final: vive fuera del repositorio. En el CI llega por secretos
+        // (FIRMA_ARCHIVO es la ruta donde el CI la deja); en una compu, en local.properties.
+        val archivoFirma = propiedad("FIRMA_ARCHIVO", "")
+        if (archivoFirma.isNotEmpty() && file(archivoFirma).isFile) {
+            create("release") {
+                storeFile = file(archivoFirma)
+                storePassword = propiedad("FIRMA_CLAVE", "")
+                keyAlias = propiedad("FIRMA_ALIAS", "gotadevida")
+                keyPassword = propiedad("FIRMA_CLAVE_ALIAS", propiedad("FIRMA_CLAVE", ""))
+            }
+        }
     }
 
     buildTypes {
@@ -58,7 +70,10 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            isMinifyEnabled = false
+            // Versión final: R8 quita el código y los recursos que no se usan (APK más ligero y rápido).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -78,6 +93,16 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric necesita los recursos (fuentes, textos, colores) para las capturas de pantalla.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { prueba ->
+            // Sin red (o con límite de descargas): ROBOLECTRIC_DEPS apunta a una carpeta con el
+            // android-all-instrumented ya descargado. En el CI no hace falta.
+            System.getenv("ROBOLECTRIC_DEPS")?.let { carpeta ->
+                prueba.systemProperty("robolectric.offline", "true")
+                prueba.systemProperty("robolectric.dependency.dir", carpeta)
+            }
+        }
     }
 }
 
@@ -88,6 +113,7 @@ ksp {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -138,4 +164,14 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
+
+    // Capturas de pantalla sin teléfono: Robolectric dibuja la pantalla y Roborazzi guarda el PNG.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
