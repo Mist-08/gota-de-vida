@@ -18,9 +18,13 @@ import kotlinx.serialization.json.put
 import mx.gotadevida.core.mensajeria.BusDeEventos
 import mx.gotadevida.core.mensajeria.TiposEvento
 import mx.gotadevida.whatsapp.service.FirmaMeta
+import mx.gotadevida.whatsapp.service.extraerFallosDeEntrega
 import mx.gotadevida.whatsapp.service.extraerMensajes
+import org.slf4j.LoggerFactory
 
 val LIMITE_WEBHOOK = RateLimitName("webhook")
+
+private val log = LoggerFactory.getLogger("mx.gotadevida.whatsapp.Webhook")
 
 /**
  * Webhook de WhatsApp. GET: verificación de Meta. POST: mensajes entrantes.
@@ -49,6 +53,7 @@ fun Route.webhookRoutes(tokenVerificacion: String?, secretoApp: String?, bus: Bu
                     return@post
                 }
                 val json = runCatching { Json.parseToJsonElement(cuerpo).jsonObject }.getOrNull()
+                json?.let { extraerFallosDeEntrega(it) }.orEmpty().forEach { log.warn("WhatsApp no entregó un mensaje: $it") }
                 json?.let { extraerMensajes(it) }.orEmpty().forEach { m ->
                     bus.publicar(
                         TiposEvento.WHATSAPP_MENSAJE_RECIBIDO,
