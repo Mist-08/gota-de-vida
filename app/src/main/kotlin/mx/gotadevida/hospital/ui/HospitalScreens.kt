@@ -81,6 +81,8 @@ fun PanelHospitalScreen(
     alAbrir: (String) -> Unit,
     alAjustes: () -> Unit,
     alEscanear: () -> Unit = {},
+    esAdmin: Boolean = false,
+    alAdministrar: () -> Unit = {},
     viewModel: PanelHospitalViewModel = hiltViewModel()
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -105,14 +107,19 @@ fun PanelHospitalScreen(
                 }
             }
             Text(
-                stringResource(R.string.panel_titulo),
+                stringResource(if (esAdmin) R.string.admin_panel_titulo else R.string.panel_titulo),
                 style = MaterialTheme.typography.headlineLarge,
                 modifier = Modifier.semantics {
                     heading()
                 }
             )
-            BotonPrincipal(stringResource(R.string.panel_nueva_urgencia), alPulsar = alNuevaUrgencia)
-            BotonSecundario(stringResource(R.string.panel_escanear), alPulsar = alEscanear)
+            if (esAdmin) {
+                // El ADMIN no tiene hospital propio: no publica urgencias ni escanea citas.
+                BotonPrincipal(stringResource(R.string.admin_abrir), alPulsar = alAdministrar)
+            } else {
+                BotonPrincipal(stringResource(R.string.panel_nueva_urgencia), alPulsar = alNuevaUrgencia)
+                BotonSecundario(stringResource(R.string.panel_escanear), alPulsar = alEscanear)
+            }
             estado.estadisticas?.let { e ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Espacio.x2)) {
                     Dato(e.urgenciasActivas.toString(), stringResource(R.string.panel_activas), Modifier.weight(1f))

@@ -340,7 +340,7 @@ private fun BotonGoogle(habilitado: Boolean, alToken: (String) -> Unit, alFallar
 }
 
 @Composable
-private fun ErrorCampo.texto(): String = stringResource(
+internal fun ErrorCampo.texto(): String = stringResource(
     when (this) {
         ErrorCampo.VACIO -> R.string.error_campo_vacio
         ErrorCampo.NOMBRE_CORTO -> R.string.error_nombre_corto
