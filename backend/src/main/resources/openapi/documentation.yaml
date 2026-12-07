@@ -10,7 +10,7 @@ info:
 
     Cada endpoint nuevo se documenta aquí y en la colección de Postman (`backend/postman`) en el mismo
     Pull Request. Los errores siempre tienen la forma `ErrorRespuesta`.
-  version: 0.2.0
+  version: 0.3.0
 servers:
   - url: http://localhost:8080
     description: Local
@@ -21,6 +21,8 @@ tags:
   - name: Autenticación
   - name: Donador
   - name: Hospitales
+  - name: Administración
+    description: Solo la cuenta ADMIN. Hospitales, cuentas de su personal, donadores y contraseñas.
   - name: Reglas de elegibilidad
   - name: Solicitud
     description: Urgencias de sangre. Al publicar una, la cola avisa por oleadas a donadores compatibles, cercanos y elegibles.
@@ -229,8 +231,60 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Hospital" }
         "404": { $ref: "#/components/responses/NoEncontrado" }
+    put:
+      tags: [Administración]
+      summary: Editar un hospital (ADMIN)
+      operationId: editarHospital
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CrearHospitalSolicitud" }
+      responses:
+        "200":
+          description: Hospital actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hospital" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+    delete:
+      tags: [Administración]
+      summary: Eliminar un hospital (ADMIN)
+      description: |
+        Cancela sus urgencias abiertas y sus citas pendientes y borra las cuentas de su personal.
+        El historial de donaciones se conserva (guarda el nombre del hospital).
+      operationId: eliminarHospital
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Hospital eliminado }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
 
   /api/v1/hospitales/{id}/usuarios:
+    get:
+      tags: [Administración]
+      summary: Cuentas del personal de un hospital (ADMIN)
+      operationId: listarCuentasHospital
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Cuentas con rol HOSPITAL de ese hospital
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/UsuarioPublico" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
     post:
       tags: [Hospitales]
       summary: Crear la cuenta del banco de sangre de un hospital (ADMIN)
@@ -286,6 +340,76 @@ paths:
               schema: { $ref: "#/components/schemas/ReglasElegibilidad" }
         "400": { $ref: "#/components/responses/DatosInvalidos" }
         "403": { $ref: "#/components/responses/Prohibido" }
+
+  /api/v1/usuarios:
+    get:
+      tags: [Administración]
+      summary: Listar cuentas por rol (ADMIN)
+      operationId: listarUsuarios
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: rol
+          in: query
+          required: false
+          description: DONADOR (por defecto), HOSPITAL o ADMIN
+          schema: { $ref: "#/components/schemas/Rol" }
+      responses:
+        "200":
+          description: Cuentas ordenadas por nombre
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/UsuarioPublico" }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+
+  /api/v1/usuarios/{id}:
+    delete:
+      tags: [Administración]
+      summary: Eliminar una cuenta de donador o de hospital (ADMIN)
+      description: Si es de donador también borra su perfil y su conversación y cancela sus citas. La cuenta ADMIN no se puede eliminar.
+      operationId: eliminarUsuario
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Cuenta eliminada }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /api/v1/usuarios/{id}/password:
+    put:
+      tags: [Administración]
+      summary: Poner contraseña nueva a una cuenta (ADMIN)
+      description: Para cuando alguien olvida su contraseña. Mínimo 8 caracteres.
+      operationId: restablecerContrasena
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NuevaContrasenaSolicitud" }
+      responses:
+        "204": { description: Contraseña cambiada }
+        "400": { $ref: "#/components/responses/DatosInvalidos" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404": { $ref: "#/components/responses/NoEncontrado" }
+
+  /privacidad:
+    get:
+      tags: [Salud]
+      summary: Aviso de privacidad (página web pública)
+      description: Lo enlazan Meta y Google en sus pantallas de consentimiento. Incluye cómo pedir que se borren los datos.
+      operationId: avisoPrivacidad
+      responses:
+        "200":
+          description: Página HTML
+          content:
+            text/html:
+              schema: { type: string }
 
   /api/v1/usuarios/me:
     delete:
@@ -907,6 +1031,11 @@ components:
       properties:
         tokenRefresco: { type: string }
 
+    NuevaContrasenaSolicitud:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 8, example: "nueva-contrasena-1" }
     UsuarioHospitalSolicitud:
       type: object
       required: [nombre, email, password]
