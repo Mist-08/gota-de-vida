@@ -13,6 +13,9 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import mx.gotadevida.BuildConfig
+import mx.gotadevida.administracion.repository.AdministracionApi
+import mx.gotadevida.administracion.repository.AdministracionRepository
+import mx.gotadevida.administracion.repository.AdministracionRepositoryRed
 import mx.gotadevida.ajustes.repository.AjustesApi
 import mx.gotadevida.ajustes.repository.AjustesRepository
 import mx.gotadevida.ajustes.repository.AjustesRepositoryRed
@@ -116,6 +119,10 @@ object ModuloRed {
 
     @Provides
     @Singleton
+    fun administracionApi(retrofit: Retrofit): AdministracionApi = retrofit.create(AdministracionApi::class.java)
+
+    @Provides
+    @Singleton
     fun dispositivoApi(retrofit: Retrofit): DispositivoApi = retrofit.create(DispositivoApi::class.java)
 
     @Provides
@@ -186,6 +193,9 @@ abstract class ModuloEnlaces {
 
     @Binds
     abstract fun hospitalRepository(implementacion: HospitalRepositoryRed): HospitalRepository
+
+    @Binds
+    abstract fun administracionRepository(implementacion: AdministracionRepositoryRed): AdministracionRepository
 
     @Binds
     abstract fun colaDeSalida(implementacion: ColaDeSalidaRoom): ColaDeSalida

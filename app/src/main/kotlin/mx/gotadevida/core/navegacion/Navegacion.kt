@@ -24,6 +24,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.Serializable
+import mx.gotadevida.administracion.ui.AdministracionScreen
+import mx.gotadevida.administracion.ui.DonadoresAdminScreen
+import mx.gotadevida.administracion.ui.EditarHospitalScreen
+import mx.gotadevida.administracion.ui.HospitalesAdminScreen
+import mx.gotadevida.administracion.ui.ReglasAdminScreen
 import mx.gotadevida.ajustes.ui.AjustesScreen
 import mx.gotadevida.autenticacion.ui.BienvenidaScreen
 import mx.gotadevida.autenticacion.ui.InicioSesionScreen
@@ -63,6 +68,16 @@ import mx.gotadevida.solicitud.viewmodel.DetalleUrgencia
 
 @Serializable data object Inicio
 
+@Serializable data object Administracion
+
+@Serializable data object HospitalesAdmin
+
+@Serializable data class EditarHospitalAdmin(val id: String? = null)
+
+@Serializable data object ReglasAdmin
+
+@Serializable data object DonadoresAdmin
+
 @Serializable data object Ajustes
 
 @Serializable data object PanelHospital
@@ -83,6 +98,11 @@ class ArranqueViewModel @Inject constructor(almacen: AlmacenSesion) : ViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, EstadoArranque.LEYENDO)
+
+    /** El ADMIN usa el panel del hospital (con todos los hospitales) y además la administración. */
+    val esAdmin: StateFlow<Boolean> = almacen.sesion
+        .map { it?.rol == "ADMIN" }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 }
 
 @Composable
@@ -93,6 +113,7 @@ fun NavegacionGota(
     arranque: ArranqueViewModel = hiltViewModel()
 ) {
     val estado by arranque.estado.collectAsStateWithLifecycle()
+    val esAdmin by arranque.esAdmin.collectAsStateWithLifecycle()
     if (estado == EstadoArranque.LEYENDO) {
         // Fondo liso mientras DataStore responde (unos milisegundos).
         Box(Modifier.fillMaxSize().background(GotaTema.colores.surface))
@@ -204,9 +225,29 @@ fun NavegacionGota(
                 alNuevaUrgencia = { navController.navigate(CrearUrgencia) },
                 alAbrir = { navController.navigate(DetalleUrgenciaHospital(it)) },
                 alAjustes = { navController.navigate(Ajustes) { launchSingleTop = true } },
-                alEscanear = { navController.navigate(EscanearQr) }
+                alEscanear = { navController.navigate(EscanearQr) },
+                esAdmin = esAdmin,
+                alAdministrar = { navController.navigate(Administracion) }
             )
         }
+        composable<Administracion> {
+            AdministracionScreen(
+                alRegresar = navController::popBackStack,
+                alHospitales = { navController.navigate(HospitalesAdmin) },
+                alReglas = { navController.navigate(ReglasAdmin) },
+                alDonadores = { navController.navigate(DonadoresAdmin) }
+            )
+        }
+        composable<HospitalesAdmin> {
+            HospitalesAdminScreen(
+                alRegresar = navController::popBackStack,
+                alAbrir = { id -> navController.navigate(EditarHospitalAdmin(id)) },
+                alAgregar = { navController.navigate(EditarHospitalAdmin()) }
+            )
+        }
+        composable<EditarHospitalAdmin> { EditarHospitalScreen(alRegresar = navController::popBackStack) }
+        composable<ReglasAdmin> { ReglasAdminScreen(alRegresar = navController::popBackStack) }
+        composable<DonadoresAdmin> { DonadoresAdminScreen(alRegresar = navController::popBackStack) }
         composable<CrearUrgencia> {
             CrearUrgenciaScreen(
                 alRegresar = navController::popBackStack,
