@@ -83,4 +83,17 @@ class CapturasTest {
     fun administracion() = capturar("administracion") {
         AdministracionScreen(alRegresar = {}, alHospitales = {}, alReglas = {}, alDonadores = {})
     }
+
+    @Test
+    fun administracionOscura() = capturar("administracion_oscuro", oscuro = true) {
+        AdministracionScreen(alRegresar = {}, alHospitales = {}, alReglas = {}, alDonadores = {})
+    }
+
+    @Test
+    fun panelHospitalOscuro() {
+        val vm = PanelHospitalViewModel(HospitalFalso())
+        capturar("panel_hospital_oscuro", oscuro = true) {
+            PanelHospitalScreen(alNuevaUrgencia = {}, alAbrir = {}, alAjustes = {}, viewModel = vm)
+        }
+    }
 }
