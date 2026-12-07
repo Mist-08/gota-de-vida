@@ -27,6 +27,7 @@
 
     <!-- Welcome -->
     <string name="bienvenida_subtitulo">When a hospital in La Laguna needs your blood type, we let you know. Only you, and only if you can donate.</string>
+    <string name="bienvenida_ejemplo">A hospital needs O−? We only alert the people who can give it.</string>
     <string name="bienvenida_punto1_titulo">Alerts only if you\'re a match</string>
     <string name="bienvenida_punto1_texto">No chain messages: only emergencies you can help with.</string>
     <string name="bienvenida_punto2_titulo">Book your visit in one message</string>

@@ -28,6 +28,7 @@
 
     <!-- Bienvenida -->
     <string name="bienvenida_subtitulo">Cuando un hospital de La Laguna necesita tu tipo de sangre, te avisamos. Solo a ti, y solo si ya puedes donar.</string>
+    <string name="bienvenida_ejemplo">¿Un hospital necesita O−? Avisamos solo a quien puede donarle.</string>
     <string name="bienvenida_punto1_titulo">Avisos solo si eres compatible</string>
     <string name="bienvenida_punto1_texto">Nada de cadenas: solo urgencias que puedes cubrir.</string>
     <string name="bienvenida_punto2_titulo">Agenda tu cita en un mensaje</string>
