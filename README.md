@@ -18,6 +18,7 @@ App Android que conecta a los bancos de sangre de la Comarca Lagunera (Torreón,
 | `backend/` | API REST en Ktor con Swagger en `/swagger` |
 | `backend/postman/` | Colección y entornos de Postman (el CI la corre con Newman) |
 | `.github/workflows/` | CI/CD con GitHub Actions |
+| `docs/exposicion/` | Diapositivas de la exposición final (`Gota_de_Vida.pptx`) |
 
 ## Correr el proyecto
 
